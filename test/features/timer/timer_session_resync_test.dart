@@ -221,5 +221,57 @@ void main() {
       expect(notifier.state.isRunning, isTrue);
       expect(await store.load(), isNotNull);
     });
+
+    test('adopts a session from start/stop instants when is is absent', () async {
+      // Live /logs/day does not send dl.is; an open session is `st` later than
+      // `sp`. This is the phone-started session the desktop must pick up.
+      timerRepository.dailyLog = {
+        's': true,
+        'dl': {
+          'st': DateTime.now()
+              .subtract(const Duration(minutes: 5))
+              .toUtc()
+              .toIso8601String(),
+          'sp': DateTime.now()
+              .subtract(const Duration(hours: 2))
+              .toUtc()
+              .toIso8601String(),
+          'ls': [
+            {'sb': 'Matemática', 'sm': 300000},
+          ],
+        },
+      };
+
+      final notifier = await buildNotifier();
+
+      expect(notifier.state.isRunning, isTrue);
+      expect(notifier.state.sessionElapsedMs, greaterThan(4 * 60 * 1000));
+      expect(timerRepository.startCalls, 0);
+      expect(await store.load(), isNotNull);
+    });
+
+    test('stops a local session when the instants report it closed', () async {
+      // `sp` later than `st` means the session ended on the server (e.g. on the
+      // phone). The local timer must follow instead of running forever.
+      await seedSession(ago: const Duration(hours: 1));
+      timerRepository.dailyLog = {
+        's': true,
+        'dl': {
+          'st': DateTime.now()
+              .subtract(const Duration(hours: 1))
+              .toUtc()
+              .toIso8601String(),
+          'sp': DateTime.now()
+              .subtract(const Duration(minutes: 10))
+              .toUtc()
+              .toIso8601String(),
+        },
+      };
+
+      final notifier = await buildNotifier();
+
+      expect(notifier.state.isRunning, isFalse);
+      expect(await store.load(), isNull);
+    });
   });
 }

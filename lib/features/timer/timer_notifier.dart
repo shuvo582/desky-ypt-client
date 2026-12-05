@@ -156,6 +156,7 @@ class TimerNotifier extends StateNotifier<TimerState> {
   int _accumulatedRestMs = 0;
   int _segmentStartRemainingMs = 0;
   bool _reconciling = false;
+  DateTime? _lastFullReloadAt;
 
   /// Whether the server has ever confirmed this session as running.
   ///
@@ -216,12 +217,22 @@ class TimerNotifier extends StateNotifier<TimerState> {
     }
     await reconcileWithServer();
     if (!mounted) return;
-    if (state.isRunning) _ensureReconcileTimer();
+    _ensureReconcileTimer();
   }
 
   void _ensureReconcileTimer() {
-    _reconcileTimer ??= Timer.periodic(const Duration(seconds: 60), (_) {
+    // The server poll keeps the desktop aware of sessions started from the
+    // phone, so it now runs for the whole session (not only while a local
+    // session is open) and also refreshes idle totals from the day log.
+    _reconcileTimer ??= Timer.periodic(const Duration(seconds: 20), (_) {
       reconcileWithServer();
+      final last = _lastFullReloadAt;
+      final now = DateTime.now();
+      if (!state.isRunning &&
+          (last == null || now.difference(last) >= const Duration(seconds: 60))) {
+        _lastFullReloadAt = now;
+        loadSubjects();
+      }
     });
   }
 
@@ -273,8 +284,10 @@ class TimerNotifier extends StateNotifier<TimerState> {
 
   /// Reconciles the local timer with the session YPT has open on the server.
   ///
-  /// The daily log exposes `dl.is`; when the payload does not carry that flag
-  /// the local state is left untouched instead of guessing.
+  /// Prefers the explicit `dl.is` flag when the payload carries it. The live
+  /// `/logs/day` contract does not expose that key, so the start/stop instants
+  /// (`dl.st` / `dl.sp`) are used instead: `st` later than `sp` means a session
+  /// is running. Without either signal the local state is left untouched.
   Future<void> reconcileWithServer() async {
     if (_reconciling) return;
     _reconciling = true;
@@ -288,8 +301,8 @@ class TimerNotifier extends StateNotifier<TimerState> {
       final dl = log?['dl'];
       if (dl is! Map) return;
 
-      final isStudying = dl['is'];
-      if (isStudying is! bool) return;
+      final isStudying = _serverIsStudying(dl);
+      if (isStudying == null) return;
 
       if (isStudying && !state.isRunning) {
         await _adoptServerSession(Map<String, dynamic>.from(dl));
@@ -346,7 +359,6 @@ class TimerNotifier extends StateNotifier<TimerState> {
 
   Future<void> _stopFromServer() async {
     _ticker?.cancel();
-    _cancelReconcileTimer();
     _accumulatedSessionMs = 0;
     _accumulatedRestMs = 0;
     state = state.copyWith(
@@ -366,6 +378,24 @@ class TimerNotifier extends StateNotifier<TimerState> {
   DateTime? _parseServerInstant(dynamic raw) {
     if (raw is! String || raw.trim().isEmpty) return null;
     return DateTime.tryParse(raw.trim())?.toLocal();
+  }
+
+  /// Whether YPT currently has a study session open for this day log.
+  ///
+  /// `dl.is` is authoritative when present. The live `/logs/day` payload omits
+  /// it, so fall back to the instants: `st` is the start of the current/most
+  /// recent session and `sp` its stop. A stop at or after the start means the
+  /// session is closed; a newer (or absent) stop means it is still running.
+  /// Returns null when neither signal is available, leaving state untouched.
+  bool? _serverIsStudying(Map dl) {
+    final explicit = dl['is'];
+    if (explicit is bool) return explicit;
+
+    final start = _parseServerInstant(dl['st']);
+    if (start == null) return null;
+    final stop = _parseServerInstant(dl['sp']);
+    if (stop == null) return true;
+    return stop.isBefore(start);
   }
 
   String _lastSessionSubject(Map<String, dynamic> dl) {
@@ -866,7 +896,8 @@ class TimerNotifier extends StateNotifier<TimerState> {
     );
 
     _ticker?.cancel();
-    _cancelReconcileTimer();
+    // Keep the server poll alive while paused so a session resumed from the
+    // phone still reconciles; stopStudy()/handleLogout() cancel it for good.
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       _handleTick();
     });
@@ -875,7 +906,6 @@ class TimerNotifier extends StateNotifier<TimerState> {
 
   Future<void> stopStudy() async {
     _ticker?.cancel();
-    _cancelReconcileTimer();
 
     if (state.isRunning ||
         (state.sessionStartAt != null && !state.isPaused) ||
@@ -900,6 +930,9 @@ class TimerNotifier extends StateNotifier<TimerState> {
       pomodoroRemainingMs: initialRemaining,
     );
     await _sessionStore.clear();
+    // A session may still be open on the phone; keep polling so it is picked
+    // up. The poll itself does nothing while neither side is studying.
+    _ensureReconcileTimer();
   }
 
   Future<bool> logManualStudy({

@@ -27,7 +27,21 @@
 
 ### Done
 - CI build, install, verified stable launch (2 restarts, no abort).
+- Google OAuth enabled: secrets GOOGLE_CLIENT_ID/SECRET in repo, dart-defines in CI (96ff92e). Browser flow opens default browser, localhost callback.
+
+### Phone sync fix (timer)
+- Root causes found in live log: `TimerNotifier` loaded subjects once at
+  construction (before JWT) and `reconcileWithServer` read `dl.is`, which the
+  live `/logs/day` never sends -> reconcile was dead; huge chat polling noise
+  is unrelated (group screen).
+- Fix: main.dart refreshes subjects+reconcile on auth flip and on resume;
+  timer_notifier `_serverIsStudying` (dl.is else st>sp instants), 20s poll for
+  whole session (20s/60s idle totals reload), pause/stop keep poll alive.
+- Tests: 2 new cases in timer_session_resync_test (adopt/stop via instants).
+- Note: app timezone was America/Sao_Paulo but account is Asia/Dhaka (cotz);
+  set Country -> Bangladesh in settings for correct study-day boundary.
 
 ### Next
-- Google OAuth enabled: secrets GOOGLE_CLIENT_ID/SECRET in repo, dart-defines in CI (96ff92e). Browser flow opens default browser, localhost callback. TODO: test timer/pdf; Impeller perf.
+- CI build -> install -> verify: logs/day polls ~20s, subjects present after
+  login, phone start/stop flips desktop state, idle totals rise from dl.sm.
 - Merge to main when confirmed; consider upstreaming RUNPATH + note fixes.

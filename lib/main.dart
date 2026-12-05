@@ -391,7 +391,9 @@ class _DeskyAppState extends ConsumerState<DeskyApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       try {
-        ref.read(timerNotifierProvider.notifier).reconcileWithServer();
+        final notifier = ref.read(timerNotifierProvider.notifier);
+        notifier.reconcileWithServer();
+        notifier.loadSubjects();
       } catch (_) {}
     }
   }
@@ -413,6 +415,15 @@ class _DeskyAppState extends ConsumerState<DeskyApp>
     // Quando a sessao fica autenticada, abre o PDF que veio por argumento.
     ref.listen<AuthState>(authStateProvider, (previous, next) {
       if (next.isAuthenticated && !(previous?.isAuthenticated ?? false)) {
+        // Subjects and the open YPT session are only loaded at construction,
+        // before the token exists, so the timer would stay on the fallback
+        // subject and never reconcile with phone sessions. Refresh both as
+        // soon as the session becomes authenticated.
+        try {
+          final notifier = ref.read(timerNotifierProvider.notifier);
+          notifier.loadSubjects();
+          notifier.reconcileWithServer();
+        } catch (_) {}
         WidgetsBinding.instance.addPostFrameCallback((_) => _flushPendingPdf());
       }
     });
