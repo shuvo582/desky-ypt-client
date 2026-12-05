@@ -29,5 +29,5 @@
 - CI build, install, verified stable launch (2 restarts, no abort).
 
 ### Next
-- Test login/timer/pdf; Impeller on Sandy Bridge untested for perf.
+- Google OAuth enabled: secrets GOOGLE_CLIENT_ID/SECRET in repo, dart-defines in CI (96ff92e). Browser flow opens default browser, localhost callback. TODO: test timer/pdf; Impeller perf.
 - Merge to main when confirmed; consider upstreaming RUNPATH + note fixes.
