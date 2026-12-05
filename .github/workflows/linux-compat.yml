@@ -39,8 +39,8 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
-      - name: Build Linux Release (no secrets)
-        run: flutter build linux --release
+      - name: Build Linux Release
+        run: flutter build linux --release --dart-define=GOOGLE_CLIENT_ID="${{ secrets.GOOGLE_CLIENT_ID }}" --dart-define=GOOGLE_CLIENT_SECRET="${{ secrets.GOOGLE_CLIENT_SECRET }}" --dart-define=DISCORD_CLIENT_ID="${{ secrets.DISCORD_CLIENT_ID }}"
 
       - name: Guard against real x86-64-v3 code
         run: |
