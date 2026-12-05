@@ -1,0 +1,118 @@
+name: Linux Low-End Compat (.deb)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['feat/linux-lowend-compat']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-lowend-compat
+  cancel-in-progress: true
+
+jobs:
+  build-linux-compat:
+    name: Build baseline x86-64 .deb (old CPU)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libsecret-1-dev libjsoncpp-dev libmpv-dev mpv dpkg-dev binutils
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Build Linux Release (no secrets)
+        run: flutter build linux --release
+
+      - name: Guard against real x86-64-v3 code
+        run: |
+          cd build/linux/x64/release/bundle
+          if objdump -d desky | grep -qE 'vpgather|vfmadd|vpbroadcast|vpermd'; then
+            echo "::error::Binary contains real AVX2/v3 instructions"
+            exit 1
+          fi
+          echo "OK: no AVX2/v3 instructions in binary"
+
+      - name: Strip spurious x86-64-v3 ELF note (baseline CPU compat)
+        run: |
+          cd build/linux/x64/release/bundle
+          objcopy --remove-section=.note.gnu.property desky
+          echo "OK: ISA note removed"
+
+      - name: Strip debug symbols
+        run: |
+          cd build/linux/x64/release/bundle
+          strip --strip-unneeded desky lib/*.so
+
+      - name: Package Debian (.deb)
+        run: |
+          VERSION="1.2.1+20"
+          BUNDLE=build/linux/x64/release/bundle
+
+          mkdir -p pkg/DEBIAN
+          mkdir -p pkg/usr/lib/desky
+          mkdir -p pkg/usr/bin
+          mkdir -p pkg/usr/share/applications
+          mkdir -p pkg/usr/share/pixmaps
+
+          cp -r "$BUNDLE"/* pkg/usr/lib/desky/
+          cp assets/icons/icon.png pkg/usr/share/pixmaps/desky.png
+
+          cat << 'EOF' > pkg/usr/bin/desky
+          #!/bin/bash
+          # syncfusion_pdfviewer plugin ships a broken RUNPATH; make the bundled
+          # libpdfium.so resolvable (old-CPU baseline build, LD-safe).
+          export LD_LIBRARY_PATH="/usr/lib/desky/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          exec /usr/lib/desky/desky "$@"
+          EOF
+          chmod +x pkg/usr/bin/desky
+
+          cat << EOF > pkg/usr/share/applications/desky.desktop
+          [Desktop Entry]
+          Name=Desky
+          Comment=Focus & Study Timer Desktop Client
+          Exec=/usr/bin/desky %f
+          Icon=desky
+          Terminal=false
+          Type=Application
+          Categories=Utility;Education;
+          MimeType=application/pdf;
+          Keywords=study;timer;focus;pdf;
+          EOF
+
+          cat << EOF > pkg/DEBIAN/control
+          Package: desky
+          Version: ${VERSION}
+          Architecture: amd64
+          Maintainer: Desky Fork <shuvo582>
+          Depends: libgtk-3-0 | libgtk-3-0t64, libsecret-1-0, xdg-utils, mpv
+          Description: Desky - Focus & Study Timer Desktop Client (low-end CPU build)
+           Fork build for pre-x86-64-v3 CPUs: baseline ISA, bundled libs resolvable.
+          EOF
+
+          dpkg-deb --build pkg desky-linux-compat-x64.deb
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: desky-linux-compat
+          path: desky-linux-compat-x64.deb
+          if-no-files-found: error
