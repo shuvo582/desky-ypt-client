@@ -42,6 +42,10 @@
   set Country -> Bangladesh in settings for correct study-day boundary.
 
 ### Next
-- CI build -> install -> verify: logs/day polls ~20s, subjects present after
-  login, phone start/stop flips desktop state, idle totals rise from dl.sm.
+- Verified live (2026-12-06): after login 10 phone subjects load; phone-start
+  adopted in <=20s (log `adopted active ypt session`, snapshot written);
+  phone-stop released in <=20s (`reports no active session`); idle totals
+  refresh from dl.sm (~60s). Known limit: open session's subject is not in
+  /logs/day (dl.ls = completed only), so an adopted session shows the last
+  completed subject until it stops.
 - Merge to main when confirmed; consider upstreaming RUNPATH + note fixes.
