@@ -292,6 +292,7 @@ class _DeskyAppState extends ConsumerState<DeskyApp>
     _isExiting = true;
     // Antes de qualquer coisa: guarda tamanho/estado da janela.
     await _saveWindowState();
+    if (!mounted) return;
     try {
       final timerNotifier = ref.read(timerNotifierProvider.notifier);
       final timerState = ref.read(timerNotifierProvider);

@@ -102,7 +102,9 @@ class SidebarNav extends ConsumerWidget {
     final timerState = ref.watch(timerNotifierProvider);
     final isStudying = timerState.isRunning && !timerState.isPaused;
     final unreadAsync = ref.watch(unreadNotificationCountProvider);
-    final hasUnread = unreadAsync.maybeWhen(data: (cnt) => cnt > 0, orElse: () => true);
+    // Only show the dot for real unread counts; while loading/errored it must
+    // not flash a false "you have notifications" badge.
+    final hasUnread = unreadAsync.maybeWhen(data: (cnt) => cnt > 0, orElse: () => false);
     final t = ref.watch(appTranslationProvider);
     final palette = context.palette;
 

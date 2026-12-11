@@ -327,7 +327,10 @@ class TimerNotifier extends StateNotifier<TimerState> {
           );
         }
       }
-    } catch (_) {
+    } catch (e) {
+      // Never let a reconcile failure go unnoticed: the timer silently stops
+      // tracking phone sessions otherwise.
+      debugPrint('[timer] reconcileWithServer failed: $e');
     } finally {
       _reconciling = false;
     }
@@ -518,7 +521,8 @@ class TimerNotifier extends StateNotifier<TimerState> {
       resetHour: _dayResetHour,
     ),
       );
-    } catch (_) {
+    } catch (e) {
+      debugPrint('[timer] loadSubjects failed: $e');
       if (!mounted) return;
       if (state.subjects.isEmpty) {
         final fallbackSubject = SubjectModel(
@@ -642,10 +646,16 @@ class TimerNotifier extends StateNotifier<TimerState> {
   }
 
   void _handleTick() {
+    // A tick can fire between cancel() and the actual timer teardown; never
+    // touch state after dispose.
+    if (!mounted) return;
     _checkStudyDateReset();
     final now = DateTime.now();
 
     if (state.isPaused) {
+      // Rest time is wall-clock based on restStartAt. When it is null there is
+      // no rest segment to advance (pauseStudy/break phases always set it), so
+      // the old fixed +1000ms/tick fallback only added drift and is dropped.
       if (state.restStartAt != null) {
         final elapsedRest = now.difference(state.restStartAt!).inMilliseconds;
         final newRestMs = _accumulatedRestMs + elapsedRest;
@@ -653,13 +663,6 @@ class TimerNotifier extends StateNotifier<TimerState> {
         state = state.copyWith(
           sessionRestMs: newRestMs,
           todayRestMs: state.todayRestMs + (delta > 0 ? delta : 0),
-        );
-      } else {
-        final newRestMs = state.sessionRestMs + 1000;
-        final newTodayRestMs = state.todayRestMs + 1000;
-        state = state.copyWith(
-          sessionRestMs: newRestMs,
-          todayRestMs: newTodayRestMs,
         );
       }
       return;

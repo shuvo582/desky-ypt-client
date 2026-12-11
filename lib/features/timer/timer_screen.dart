@@ -49,7 +49,7 @@ class TimerScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final timerState = ref.watch(timerNotifierProvider);
-    final notifier = ref.read(timerNotifierProvider.notifier);
+    final notifier = ref.watch(timerNotifierProvider.notifier);
     final t = ref.watch(appTranslationProvider);
     final palette = context.palette;
 
@@ -645,8 +645,7 @@ class _TimerBackground extends ConsumerWidget {
         ColoredBox(color: context.palette.background),
         if (gradient != null)
           DecoratedBox(decoration: BoxDecoration(gradient: gradient))
-        else if ((style == timerBackgroundCustomImage ||
-                style == timerBackgroundCustomVideo) &&
+        else if (style == timerBackgroundCustomImage &&
             imagePath != null &&
             imagePath.isNotEmpty)
           Image.file(
