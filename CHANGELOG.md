@@ -75,8 +75,12 @@ Before creating and pushing any release tag, the version string and build number
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-09
+
 ### Added
 
+- Custom themes: create a theme with a name and author, adjust the core palette colors, choose solid or transparent side bars, and set a preset, image or animated (looping video) background with a live preview. Themes are exported/imported as self-contained `.dky` packages (with wallpaper and fonts) and persist across restarts. Without a manual choice, the app follows the operating system light/dark mode; the System option was removed from the theme picker.
+- **Desky Theme Studio**: editor dedicado em tela cheia com prévia construída de componentes reais (sidebar e barras em vidro, tipografia do cronômetro com cor/tamanho/contorno/sombra/glow), seleção direta de componentes, painéis contextuais de superfícies e wallpaper (efeitos, escala/posição, escopo por tela), edição de temas instalados, desfazer/refazer com recursos, color picker e export/import em pacotes `.dky` assinados. Um código de auditoria externa encontrou mais de vinte defeitos reais (regravável quebrado, export com perda, roundtrip impossível, glass invisível, `perScreen` não editável, undo sem bytes) e o ciclo de correções fechou todos, com o renderizador compartilhado entre prévia e app. **Nesta versão a opção de temas customizados fica desativada por padrão** (oculta no seletor atrás de um master flag; os presets seguem funcionando e temas custom já instalados continuam renderizando).
 - Planner tasks now offer an explicit subject selector, including **No subject**,
   and resolve subject names from the same timer state used by study sessions.
 - Open Planner tasks can start the real timer with their subject. The action sends
@@ -111,6 +115,8 @@ Before creating and pushing any release tag, the version string and build number
 
 ### Fixed
 
+- Theme Studio stabilization: saving or applying a theme a second time no longer fails (atomic upsert with rollback); exported `.dky` packages re-import losslessly; theme packages are signed (Ed25519 per installation) and strictly validated (size limits applied before reads, per-payload SHA-256, orphan/zip-slip/duplicate rejection); per-screen wallpapers edit, persist and render per route; undo restores imported bytes together with the spec; exports work on Windows; and the applied theme matches the editor preview.
+- Clearing the notification panel now persists every displayed notification ID locally, so cleared items stay hidden after reloading or recreating the app instead of reappearing on the next fetch (#5).
 - The app no longer exits silently when the single-instance channel cannot be
   created. `startOrForward` used to return `null` both when a payload had been
   forwarded to the running instance and when the lock could not be acquired at
@@ -203,6 +209,7 @@ Before creating and pushing any release tag, the version string and build number
   WCAG/widget assertions are not being treated as substitutes for that inspection.
 - Joining challenges is not supported; the Challenges tab is read-only.
 
+- A second stop after a completed session can resubmit that session locally; server-side deduplication is unverified. Group member/rank responses can also be applied out of order. Focused fixes and regression coverage remain pending in #5 and are not included in this release.
 - Group member time zones are unavailable from the API, so per-member reset remains unimplemented (#5 R24).
 - Break periods cannot be recorded with the current rest contract; timeline gaps are derived only (#11 R3).
 - Starting study from a completed task is intentionally disabled with a tooltip (#7 D23).
