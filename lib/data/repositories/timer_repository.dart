@@ -5,11 +5,80 @@ import '../../core/utils/study_date_helper.dart';
 import '../../core/utils/study_day_helper.dart';
 import '../../core/localization/app_translation.dart';
 
+class TimerSessionStatus {
+  const TimerSessionStatus({this.isStudying, this.startAt, this.stopAt});
+
+  final bool? isStudying;
+  final DateTime? startAt;
+  final DateTime? stopAt;
+}
+
 class TimerRepository {
   final ApiClient _apiClient;
 
   TimerRepository({ApiClient? apiClient})
       : _apiClient = apiClient ?? ApiClient();
+
+  /// Reads the account-wide study session from `/user/v2/reload/info`.
+  ///
+  /// The captured contract exposes the authoritative profile flag `p.is`
+  /// together with `p.st` / `p.sp` and today's `dl`. `/logs/day` does not
+  /// always move `dl.sp` after a stop made on another device, so the phone's
+  /// stop could be invisible there; `p.is` is what the official client trusts.
+  Future<TimerSessionStatus?> fetchSessionStatus({
+    String language = ApiConstants.defaultLanguage,
+    String timezone = ApiConstants.defaultTimezone,
+    int version = ApiConstants.defaultVersion,
+  }) async {
+    try {
+      final response = await _apiClient.post(
+        ApiConstants.reloadInfo,
+        data: {
+          'pv': 0,
+          'version': version,
+          'language': language,
+          'timezone': timezone,
+          'deviceModel': ApiConstants.defaultDeviceModel,
+          'cd': {
+            'su': null,
+            'sbu': null,
+            'cu': null,
+            'eu': null,
+            'du': null,
+            'tu': null,
+          },
+        },
+      );
+      final data = response.data;
+      if (data is! Map) return null;
+      final profile = data['p'] is Map
+          ? Map<String, dynamic>.from(data['p'] as Map)
+          : null;
+      final dl = data['dl'] is Map
+          ? Map<String, dynamic>.from(data['dl'] as Map)
+          : null;
+      final source = profile ?? dl;
+      if (source == null) return null;
+
+      final rawIs = source['is'];
+      final isStudying = rawIs is bool ? rawIs : null;
+      final startAt = _parseIsoInstant(source['st'] ?? dl?['st']);
+      final stopAt = _parseIsoInstant(source['sp'] ?? dl?['sp']);
+      if (isStudying == null && startAt == null) return null;
+      return TimerSessionStatus(
+        isStudying: isStudying,
+        startAt: startAt,
+        stopAt: stopAt,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  DateTime? _parseIsoInstant(dynamic raw) {
+    if (raw is! String || raw.trim().isEmpty) return null;
+    return DateTime.tryParse(raw.trim())?.toLocal();
+  }
 
   Future<bool> startStudy({
     required String subjectTitle,

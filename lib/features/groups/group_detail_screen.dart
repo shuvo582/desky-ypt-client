@@ -127,55 +127,15 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     }
   }
 
-  Future<void> _leaveGroup() async {
-    final t = ref.read(appTranslationProvider);
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: context.appCard,
-        title: Text(t.tr('leave_group', fallback: 'Sair do Grupo'), style: TextStyle(color: context.appTextPrimary)),
-        content: Text(
-          t.tr('leave_group_confirm', fallback: 'Tem certeza que deseja sair deste grupo?'),
-          style: TextStyle(color: context.appTextSecondary),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(t.tr('cancel', fallback: 'Cancelar'), style: TextStyle(color: context.appTextMuted)),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
-            child: Text(t.tr('leave', fallback: 'Sair'), style: TextStyle(color: Colors.black)),
-          ),
-        ],
-      ),
-    );
-
-    if (confirm == true) {
-      final repo = ref.read(groupRepositoryProvider);
-      final success = await repo.leaveGroup(widget.group.id);
-      if (success) {
-        await ref.read(authStateProvider.notifier).refreshUserGroups();
-        if (mounted) {
-          Navigator.pop(context);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(t.tr('left_group_success', fallback: 'Você saiu do grupo.'))),
-          );
-        }
-      }
-    }
-  }
-
   Timer? _chatTimer;
 
-  /// Starts both poll timers (members every 30 s, chat every 3 s), replacing
+  /// Starts both poll timers (members every 10 s, chat every 3 s), replacing
   /// any previous pair so a resume cannot stack timers.
   void _startPollTimers() {
     _refreshTimer?.cancel();
     _chatTimer?.cancel();
-    // Auto refresh active members every 30 seconds
-    _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+    // Refresh member study state often enough to track phone sessions live.
+    _refreshTimer = Timer.periodic(const Duration(seconds: 10), (_) {
       _loadMembersSilently();
     });
     // Auto refresh live chat messages every 3 seconds
@@ -523,13 +483,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
                 );
               },
             )
-          else if (isMember)
-            IconButton(
-              icon: const Icon(Icons.exit_to_app, color: AppColors.error),
-              tooltip: t.tr('leave_group', fallback: 'Sair do Grupo'),
-              onPressed: _leaveGroup,
-            )
-          else
+          else if (!isMember)
             TextButton.icon(
               icon: Icon(Icons.group_add, color: context.appPrimary),
               label: Text(t.tr('join', fallback: 'Entrar'), style: TextStyle(color: context.appPrimary, fontWeight: FontWeight.bold)),

@@ -156,15 +156,16 @@ class TimerNotifier extends StateNotifier<TimerState> {
   int _accumulatedRestMs = 0;
   int _segmentStartRemainingMs = 0;
   bool _reconciling = false;
+  DateTime? _lastReconcileAt;
   DateTime? _lastFullReloadAt;
 
   /// Whether the server has ever confirmed this session as running.
   ///
-  /// The day log lags behind `/study/start`: right after a successful start the
-  /// log can still report `is: false`, and the 60-second reconcile used to read
-  /// that as "the session ended elsewhere" and stop a timer the user had just
-  /// started. Tracking the confirmation lets the reconcile tell a real
-  /// server-side stop from a log that has not caught up yet.
+  /// The server lags behind `/study/start`: right after a successful start the
+  /// profile still reports `is: false`, and stopping on that first poll used to
+  /// kill a timer the user had just started. This flag only turns true once a
+  /// poll actually observes the session running, so a later `is: false` is a
+  /// real stop made by another device.
   bool _serverConfirmedSession = false;
   String _language;
   String _timezone;
@@ -221,15 +222,24 @@ class TimerNotifier extends StateNotifier<TimerState> {
   }
 
   void _ensureReconcileTimer() {
-    // The server poll keeps the desktop aware of sessions started from the
-    // phone, so it now runs for the whole session (not only while a local
-    // session is open) and also refreshes idle totals from the day log.
-    _reconcileTimer ??= Timer.periodic(const Duration(seconds: 20), (_) {
-      reconcileWithServer();
-      final last = _lastFullReloadAt;
+    // The poll keeps the desktop aware of sessions started/stopped on the
+    // phone. While a session is running it ticks every 5 s so a stop on the
+    // phone reaches the desktop quickly; when idle it backs off to 20 s and
+    // only refreshes the idle totals every 60 s.
+    _reconcileTimer ??= Timer.periodic(const Duration(seconds: 5), (_) {
       final now = DateTime.now();
+      if (!state.isRunning) {
+        final last = _lastReconcileAt;
+        if (last != null && now.difference(last) < const Duration(seconds: 20)) {
+          return;
+        }
+      }
+      _lastReconcileAt = now;
+      reconcileWithServer();
+      final lastReload = _lastFullReloadAt;
       if (!state.isRunning &&
-          (last == null || now.difference(last) >= const Duration(seconds: 60))) {
+          (lastReload == null ||
+              now.difference(lastReload) >= const Duration(seconds: 60))) {
         _lastFullReloadAt = now;
         loadSubjects();
       }
@@ -282,47 +292,70 @@ class TimerNotifier extends StateNotifier<TimerState> {
     return null;
   }
 
-  /// Reconciles the local timer with the session YPT has open on the server.
+  /// Reconciles the local timer with the account-wide YPT session.
   ///
-  /// Prefers the explicit `dl.is` flag when the payload carries it. The live
-  /// `/logs/day` contract does not expose that key, so the start/stop instants
-  /// (`dl.st` / `dl.sp`) are used instead: `st` later than `sp` means a session
-  /// is running. Without either signal the local state is left untouched.
+  /// `POST /user/v2/reload/info` is the authoritative source (`p.is` plus
+  /// `p.st` / `p.sp`), because `/logs/day` can keep an old `dl.sp` after a stop
+  /// made on the phone. The day log is still used as a fallback for the start
+  /// instant, subject and stop time when the profile payload is incomplete.
   Future<void> reconcileWithServer() async {
     if (_reconciling) return;
     _reconciling = true;
     try {
-      final log = await _timerRepository.fetchDailyLog(
-        DateTime.now(),
-        gmtOffset: _gmtOffset,
-        resetHour: _dayResetHour,
+      final status = await _timerRepository.fetchSessionStatus(
+        language: _language,
+        timezone: _timezone,
       );
       if (!mounted) return;
-      final dl = log?['dl'];
-      if (dl is! Map) return;
 
-      final isStudying = _serverIsStudying(dl);
-      if (isStudying == null) return;
+      bool? isStudying = _statusIsStudying(status);
+      DateTime? serverStart = status?.startAt;
+      DateTime? serverStop = status?.stopAt;
+
+      final needsDayLog = isStudying == null ||
+          serverStart == null ||
+          (isStudying && !state.isRunning) ||
+          (!isStudying && state.isRunning && serverStop == null);
+      Map<String, dynamic>? dl;
+      if (needsDayLog) {
+        final log = await _timerRepository.fetchDailyLog(
+          DateTime.now(),
+          gmtOffset: _gmtOffset,
+          resetHour: _dayResetHour,
+        );
+        if (!mounted) return;
+        final rawDl = log?['dl'];
+        if (rawDl is Map) {
+          dl = Map<String, dynamic>.from(rawDl);
+          isStudying ??= _serverIsStudying(dl);
+          serverStart ??= _parseServerInstant(dl['st']);
+          serverStop ??= _parseServerInstant(dl['sp']);
+        }
+      }
+
+      if (isStudying == null) {
+        debugPrint('[timer] reconcile has no session signal; keeping local state');
+        return;
+      }
 
       if (isStudying && !state.isRunning) {
-        await _adoptServerSession(Map<String, dynamic>.from(dl));
+        await _adoptServerSession(dl ?? <String, dynamic>{}, startAt: serverStart);
+      } else if (isStudying && state.isRunning) {
+        _serverConfirmedSession = true;
       } else if (!isStudying && state.isRunning) {
         // A running session is only stopped when the server actually knows
-        // about it. Two independent signals count as proof: the server
-        // confirmed the session earlier, or the log carries a stop time later
-        // than our start. Without either, the log is simply behind and the
-        // local timer is kept, which is what the user started.
-        final serverStop = _parseServerInstant(dl['sp']);
+        // about it: either a poll observed it running earlier, or the stop
+        // instant is later than our start. Otherwise this is start-up lag and
+        // the session the user started is kept.
         final startAt = state.sessionStartAt;
-        final serverSawTheStop = serverStop != null &&
-            startAt != null &&
-            serverStop.isAfter(startAt);
+        final serverSawTheStop =
+            serverStop != null && startAt != null && serverStop.isAfter(startAt);
 
         if (_serverConfirmedSession || serverSawTheStop) {
           await _stopFromServer();
         } else {
           debugPrint(
-            '[timer] day log still reports no active session; keeping the local '
+            '[timer] server still reports no active session; keeping the local '
             'session instead of stopping it',
           );
         }
@@ -336,10 +369,22 @@ class TimerNotifier extends StateNotifier<TimerState> {
     }
   }
 
-  Future<void> _adoptServerSession(Map<String, dynamic> dl) async {
-    final startAt = _parseServerInstant(dl['st']) ?? DateTime.now();
+  bool? _statusIsStudying(TimerSessionStatus? status) {
+    if (status == null) return null;
+    if (status.isStudying != null) return status.isStudying;
+    final start = status.startAt;
+    if (start == null) return null;
+    return _instantIsStudying(start, status.stopAt);
+  }
+
+  Future<void> _adoptServerSession(
+    Map<String, dynamic> dl, {
+    DateTime? startAt,
+  }) async {
+    final effectiveStart =
+        startAt ?? _parseServerInstant(dl['st']) ?? DateTime.now();
     final subject = _findSubject(-1, _lastSessionSubject(dl)) ?? state.currentSubject;
-    final elapsed = DateTime.now().difference(startAt).inMilliseconds;
+    final elapsed = DateTime.now().difference(effectiveStart).inMilliseconds;
 
     _accumulatedSessionMs = 0;
     _accumulatedRestMs = 0;
@@ -349,7 +394,7 @@ class TimerNotifier extends StateNotifier<TimerState> {
       isRunning: true,
       isPaused: false,
       mode: TimerMode.stopwatch,
-      sessionStartAt: startAt,
+      sessionStartAt: effectiveStart,
       sessionElapsedMs: elapsed > 0 ? elapsed : 0,
       todayTotalMs: elapsed > state.todayTotalMs ? elapsed : state.todayTotalMs,
       currentSubject: subject ?? state.currentSubject,
@@ -357,7 +402,10 @@ class TimerNotifier extends StateNotifier<TimerState> {
     _serverConfirmedSession = true;
     _startTicker();
     await _saveSnapshot();
-    debugPrint('[timer] adopted active ypt session started at ${startAt.toIso8601String()}');
+    debugPrint(
+      '[timer] adopted active ypt session started at '
+      '${effectiveStart.toIso8601String()}',
+    );
   }
 
   Future<void> _stopFromServer() async {
@@ -396,7 +444,10 @@ class TimerNotifier extends StateNotifier<TimerState> {
 
     final start = _parseServerInstant(dl['st']);
     if (start == null) return null;
-    final stop = _parseServerInstant(dl['sp']);
+    return _instantIsStudying(start, _parseServerInstant(dl['sp']));
+  }
+
+  bool _instantIsStudying(DateTime start, DateTime? stop) {
     if (stop == null) return true;
     return stop.isBefore(start);
   }
@@ -619,9 +670,10 @@ class TimerNotifier extends StateNotifier<TimerState> {
         );
         // An explicit refusal is not an offline start: do not run or navigate.
         if (!accepted) return;
-        // Only trust the day log once the server accepted the start; otherwise
-        // a lagging log would stop the session on the next reconcile.
-        _serverConfirmedSession = true;
+        // Do not treat the accepted start as proof the session is visible yet:
+        // the next reconcile observes it running before a later `is: false`
+        // counts as a stop made elsewhere.
+        _serverConfirmedSession = false;
       } catch (_) {
         // Transport failures retain the existing offline local-start behavior.
         _serverConfirmedSession = false;

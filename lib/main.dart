@@ -389,6 +389,16 @@ class _DeskyAppState extends ConsumerState<DeskyApp>
   }
 
   @override
+  void onWindowFocus() {
+    // Alt-tabbing back is the most likely moment the user compares the desktop
+    // timer with the phone, so reconcile immediately instead of waiting for
+    // the next poll.
+    try {
+      ref.read(timerNotifierProvider.notifier).reconcileWithServer();
+    } catch (_) {}
+  }
+
+  @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       try {

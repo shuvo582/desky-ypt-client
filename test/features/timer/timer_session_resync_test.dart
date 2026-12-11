@@ -10,8 +10,16 @@ import 'package:desky/features/timer/timer_session_store.dart';
 
 class _FakeTimerRepository extends TimerRepository {
   Map<String, dynamic>? dailyLog;
+  TimerSessionStatus? sessionStatus;
   int startCalls = 0;
   int stopCalls = 0;
+
+  @override
+  Future<TimerSessionStatus?> fetchSessionStatus({
+    String language = 'pt',
+    String timezone = 'America/Sao_Paulo',
+    int version = 810041,
+  }) async => sessionStatus;
 
   @override
   Future<bool> startStudy({
@@ -193,20 +201,72 @@ void main() {
       expect(await store.load(), isNull);
     });
 
-    test('stops once the server had confirmed the session and then reports none',
-        () async {
-      // After the server accepted the start, a later "not studying" is a real
-      // server-side stop and must win over the local state.
+    test('keeps the local timer on the first poll after a start', () async {
+      // The profile can still report `is: false` right after /study/start.
       SharedPreferences.setMockInitialValues({});
-      timerRepository.dailyLog = {'s': true, 'dl': {'is': false}};
+      timerRepository.sessionStatus = const TimerSessionStatus(
+        isStudying: false,
+      );
 
       final notifier = await buildNotifier();
       await notifier.loadSubjects();
       await notifier.startStudy();
 
-      expect(notifier.state.isRunning, isTrue);
-      // startStudy returned true, so the session counts as confirmed.
       await notifier.reconcileWithServer();
+
+      expect(notifier.state.isRunning, isTrue);
+      expect(await store.load(), isNotNull);
+    });
+
+    test('stops once a poll observed the session running and it then reports none',
+        () async {
+      // After the server confirmed the session as running, a later
+      // "not studying" is a real server-side stop and must win.
+      await seedSession(ago: const Duration(minutes: 5));
+      timerRepository.sessionStatus = TimerSessionStatus(
+        isStudying: true,
+        startAt: DateTime.now().subtract(const Duration(minutes: 5)),
+      );
+
+      final notifier = await buildNotifier();
+      expect(notifier.state.isRunning, isTrue);
+
+      timerRepository.sessionStatus = TimerSessionStatus(
+        isStudying: false,
+        startAt: DateTime.now().subtract(const Duration(minutes: 5)),
+        stopAt: DateTime.now(),
+      );
+      await notifier.reconcileWithServer();
+
+      expect(notifier.state.isRunning, isFalse);
+      expect(await store.load(), isNull);
+    });
+
+    test('stops when the profile reports a stop even if the day log is stale',
+        () async {
+      // The phone stop leaves /logs/day on the old running instants; `p.is`
+      // and `p.sp` are authoritative and must stop the desktop timer.
+      await seedSession(ago: const Duration(minutes: 30));
+      timerRepository.dailyLog = {
+        's': true,
+        'dl': {
+          'st': DateTime.now()
+              .subtract(const Duration(minutes: 30))
+              .toUtc()
+              .toIso8601String(),
+          'sp': DateTime.now()
+              .subtract(const Duration(hours: 2))
+              .toUtc()
+              .toIso8601String(),
+        },
+      };
+      timerRepository.sessionStatus = TimerSessionStatus(
+        isStudying: false,
+        startAt: DateTime.now().subtract(const Duration(minutes: 30)),
+        stopAt: DateTime.now().subtract(const Duration(minutes: 10)),
+      );
+
+      final notifier = await buildNotifier();
 
       expect(notifier.state.isRunning, isFalse);
       expect(await store.load(), isNull);

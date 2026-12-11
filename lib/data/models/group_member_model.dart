@@ -44,7 +44,11 @@ class GroupMemberModel {
   factory GroupMemberModel.fromJson(Map<String, dynamic> json) {
     final dl = json['dl'] is Map ? json['dl'] as Map<String, dynamic> : null;
     final isStudying = safeBool(dl?['is'] ?? json['isStudying'] ?? json['is']);
-    final isPaused = safeBool(dl?['ia'] ?? dl?['ip'] ?? json['isPaused'] ?? json['ia'] ?? json['ip']);
+    // `dl.ia` is not a pause flag: the live member payload reports `ia: false`
+    // even while a session is running (including Allowed Apps use). Treating
+    // it as "paused" moved studying members into the resting section, so only
+    // explicit pause fields are trusted here.
+    final isPaused = safeBool(dl?['ip'] ?? json['isPaused'] ?? json['ip']);
 
     int studiconId = safeInt(
       json['pv'] ?? json['sd'] ?? json['si'] ?? json['studiconID'] ?? json['studiconId'],

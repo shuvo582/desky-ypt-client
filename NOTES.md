@@ -16,9 +16,16 @@
   is unreadable from a root-run shell.
 
 ### Phone sync fix (timer)
-- `TimerNotifier` now loads subjects + reconciles on auth flip and resume;
-  `_serverIsStudying` uses dl.is else st>sp instants; 20s poll whole session
-  (60s idle totals). Snapshot adopted/released in <=20s. See timer_notifier.
+- `TimerNotifier.reconcileWithServer` now prefers `TimerRepository.
+  fetchSessionStatus` (`/user/v2/reload/info`, profile `p.is`/`p.st`/`p.sp`);
+  `fetchDailyLog` is only the fallback. `p.is=false` after a poll observed the
+  session running stops the desktop timer, even when `dl.sp` is stale.
+- Reconcile ticks every 5 s while running (20 s idle, 60 s idle totals) and on
+  window focus (`main.dart:onWindowFocus`). `_serverConfirmedSession` now turns
+  true only when a poll observes the session running, so start-up lag cannot
+  stop a fresh local start.
+- Known limit: the official phone app does not poll; a stop made on Desky can
+  leave the phone counting until it next syncs ("already stopped on device").
 
 ### Bug fixes (REA audit; `touch report.md`)
 - timer_notifier.dart: reconcileWithServer/loadSubjects catch blocks now
@@ -28,6 +35,10 @@
   Custom-video no longer also paints the custom image layer (M6).
 - main.dart: `_handleAppExit` early-returns if `!mounted` (stale notifier).
 - sidebar_nav.dart: unread dot defaults false while loading (was false dot).
+- group_detail_screen.dart: Leave Group button/method removed (phone-only);
+  member poll 30 s -> 10 s.
+- group_member_model.dart: `isPaused` no longer reads `dl.ia` (it is false for
+  running sessions incl. Allowed Apps); uses `dl.ip`/`isPaused` only.
 
 ### Key files
 - `lib/features/timer/timer_notifier.dart` — timer/reconcile logic.

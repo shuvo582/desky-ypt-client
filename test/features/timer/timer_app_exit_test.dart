@@ -8,6 +8,14 @@ import 'package:desky/features/timer/timer_notifier.dart';
 
 class MockTimerRepository extends TimerRepository {
   bool stopStudyCalled = false;
+
+  @override
+  Future<TimerSessionStatus?> fetchSessionStatus({
+    String language = 'pt',
+    String timezone = 'America/Sao_Paulo',
+    int version = 810041,
+  }) async => null;
+
   bool recordRestCalled = false;
   int? lastStudyMs;
   int? lastRestMs;

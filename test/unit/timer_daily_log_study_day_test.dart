@@ -48,6 +48,13 @@ class _RecordingTimerRepository extends TimerRepository {
   int? receivedResetHour;
 
   @override
+  Future<TimerSessionStatus?> fetchSessionStatus({
+    String language = 'pt',
+    String timezone = 'America/Sao_Paulo',
+    int version = 810041,
+  }) async => null;
+
+  @override
   Future<Map<String, dynamic>?> fetchDailyLog(
     DateTime date, {
     Duration? gmtOffset,

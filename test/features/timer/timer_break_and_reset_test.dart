@@ -5,6 +5,13 @@ import 'package:desky/data/repositories/timer_repository.dart';
 import 'package:desky/features/timer/timer_notifier.dart';
 
 class FakeTimerRepository extends TimerRepository {
+  @override
+  Future<TimerSessionStatus?> fetchSessionStatus({
+    String language = 'pt',
+    String timezone = 'America/Sao_Paulo',
+    int version = 810041,
+  }) async => null;
+
   bool recordRestCalled = false;
   int? lastRestMs;
   DateTime? lastRestStart;

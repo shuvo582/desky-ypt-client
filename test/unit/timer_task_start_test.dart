@@ -35,6 +35,13 @@ class _FakeTimerRepository extends TimerRepository {
   Object? startError;
 
   @override
+  Future<TimerSessionStatus?> fetchSessionStatus({
+    String language = 'pt',
+    String timezone = 'America/Sao_Paulo',
+    int version = 810041,
+  }) async => null;
+
+  @override
   Future<bool> startStudy({
     required String subjectTitle,
     required int subjectId,
