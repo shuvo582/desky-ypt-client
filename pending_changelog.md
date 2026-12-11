@@ -23,4 +23,12 @@ Add new entries below the appropriate heading.
 - The official phone app does not poll, so a stop made on Desky may leave the
   phone counting until it next syncs ("already stopped on device …").
 
+- Flashcards now work offline: the YPT `/card/*` REST routes answer 404, so
+  decks, cards and reviews fall back to a local persistent store.
+- PDF reader no longer reloads/re-lays out the document on every page change;
+  page tracking moved to a `ValueNotifier`, fixing slow scrolling.
+- Merged upstream Desky 1.2.2 (Theme Studio with its master flag off, light and
+  system themes, planner/D-Day and timetable fixes, degraded-start single
+  instance).
+
 ## Changed

@@ -40,11 +40,27 @@
 - group_member_model.dart: `isPaused` no longer reads `dl.ia` (it is false for
   running sessions incl. Allowed Apps); uses `dl.ip`/`isPaused` only.
 
+### Upstream 1.2.2 merge
+- Merged `v1.2.2` into this branch (conflict only in sidebar_nav unread dot;
+  kept fork's no-false-dot fix). Version is 1.2.2+21.
+- Brings Theme Studio/custom themes (feature-flagged off), light/system themes,
+  single-instance degraded start, planner/D-Day, timetable, timeline.
+
+### Flashcards + PDF (this fork)
+- `lib/data/repositories/flashcard_repository.dart`: YPT `/card/*` routes 404
+  live, so every operation now falls back to a local SharedPreferences store
+  (`local_flashcard_decks_v1` / `local_flashcard_cards_v1`). REST is still tried
+  first. Decks/cards/reviews survive restarts and work offline.
+- `lib/features/smartbook/smartbook_screen.dart`: cache the `File` once and move
+  page number to a `ValueNotifier`, so `onPageChanged` no longer rebuilds the
+  `SfPdfViewer` (was reloading the document and making scrolling crawl).
+
 ### Key files
 - `lib/features/timer/timer_notifier.dart` — timer/reconcile logic.
 - `lib/features/timer/timer_screen.dart` — timer UI + backgrounds.
 - `lib/shared/widgets/sidebar_nav.dart`, `lib/main.dart` — shell/lifecycle.
 
 ### Next
-- Verify CI green + real-device pass; then stage fixes in pending_changelog.md
-  and commit (only when asked). Upstream RUNPATH/note fixes still candidates.
+- Verify CI green for 1.2.2 merge + flashcard/PDF fixes; launch the .deb and
+  smoke-test Flashcards (create deck/card, review) and PDF scroll. Upstream
+  RUNPATH/note fixes still candidates.

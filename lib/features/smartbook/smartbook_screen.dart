@@ -24,9 +24,11 @@ class _SmartBookScreenState extends ConsumerState<SmartBookScreen> {
   late PdfViewerController _pdfViewerController;
   PdfTextSearchResult? _searchResult;
   String? _currentFilePath;
+  File? _pdfFile;
   String? _documentTitle;
   int _currentPage = 1;
   int _pageCount = 0;
+  final ValueNotifier<int> _pageNotifier = ValueNotifier<int>(1);
   bool _isSearching = false;
   final TextEditingController _searchController = TextEditingController();
   final List<int> _bookmarks = [];
@@ -37,6 +39,7 @@ class _SmartBookScreenState extends ConsumerState<SmartBookScreen> {
     _pdfViewerController = PdfViewerController();
     _currentFilePath = widget.initialFilePath;
     if (_currentFilePath != null) {
+      _pdfFile = File(_currentFilePath!);
       _documentTitle = _currentFilePath!.split(Platform.pathSeparator).last;
     }
   }
@@ -46,6 +49,7 @@ class _SmartBookScreenState extends ConsumerState<SmartBookScreen> {
     _pdfViewerController.dispose();
     _searchController.dispose();
     _searchResult?.dispose();
+    _pageNotifier.dispose();
     super.dispose();
   }
 
@@ -59,8 +63,10 @@ class _SmartBookScreenState extends ConsumerState<SmartBookScreen> {
       if (result != null && result.files.single.path != null) {
         setState(() {
           _currentFilePath = result.files.single.path;
+          _pdfFile = File(_currentFilePath!);
           _documentTitle = result.files.single.name;
           _currentPage = 1;
+          _pageNotifier.value = 1;
           _bookmarks.clear();
         });
       }
@@ -135,13 +141,19 @@ class _SmartBookScreenState extends ConsumerState<SmartBookScreen> {
         ),
         actions: [
           if (_currentFilePath != null) ...[
-            IconButton(
-              icon: Icon(
-                _bookmarks.contains(_currentPage) ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-                color: _bookmarks.contains(_currentPage) ? Colors.amber : context.appTextSecondary,
-              ),
-              tooltip: t.tr('smartbook_bookmark_page', fallback: 'Marcar Página'),
-              onPressed: _toggleBookmark,
+            ValueListenableBuilder<int>(
+              valueListenable: _pageNotifier,
+              builder: (context, page, _) {
+                final marked = _bookmarks.contains(page);
+                return IconButton(
+                  icon: Icon(
+                    marked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                    color: marked ? Colors.amber : context.appTextSecondary,
+                  ),
+                  tooltip: t.tr('smartbook_bookmark_page', fallback: 'Marcar Página'),
+                  onPressed: _toggleBookmark,
+                );
+              },
             ),
             IconButton(
               icon: Icon(Icons.style_rounded, color: context.appPrimary),
@@ -268,8 +280,11 @@ class _SmartBookScreenState extends ConsumerState<SmartBookScreen> {
   }
 
   Widget _buildPdfViewerArea() {
+    // Keep one File instance for the document's lifetime. Rebuilding the
+    // viewer with a new File on every page change made Syncfusion reload and
+    // re-layout the document, which is what made scrolling crawl on Linux.
     return SfPdfViewer.file(
-      File(_currentFilePath!),
+      _pdfFile!,
       controller: _pdfViewerController,
       canShowScrollHead: true,
       canShowScrollStatus: true,
@@ -280,9 +295,9 @@ class _SmartBookScreenState extends ConsumerState<SmartBookScreen> {
         });
       },
       onPageChanged: (PdfPageChangedDetails details) {
-        setState(() {
-          _currentPage = details.newPageNumber;
-        });
+        // Update only the small page widgets; do not rebuild the viewer.
+        _currentPage = details.newPageNumber;
+        _pageNotifier.value = details.newPageNumber;
       },
     );
   }
@@ -295,21 +310,24 @@ class _SmartBookScreenState extends ConsumerState<SmartBookScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: [
-              IconButton(
-                icon: Icon(Icons.navigate_before_rounded, color: context.appTextPrimary),
-                onPressed: _currentPage > 1 ? () => _pdfViewerController.previousPage() : null,
-              ),
-              Text(
-                '${t.tr("page", fallback: "Página")} $_currentPage / $_pageCount',
-                style: TextStyle(color: context.appTextPrimary, fontWeight: FontWeight.w600, fontSize: 13),
-              ),
-              IconButton(
-                icon: Icon(Icons.navigate_next_rounded, color: context.appTextPrimary),
-                onPressed: _currentPage < _pageCount ? () => _pdfViewerController.nextPage() : null,
-              ),
-            ],
+          ValueListenableBuilder<int>(
+            valueListenable: _pageNotifier,
+            builder: (context, page, _) => Row(
+              children: [
+                IconButton(
+                  icon: Icon(Icons.navigate_before_rounded, color: context.appTextPrimary),
+                  onPressed: page > 1 ? () => _pdfViewerController.previousPage() : null,
+                ),
+                Text(
+                  '${t.tr("page", fallback: "Página")} $page / $_pageCount',
+                  style: TextStyle(color: context.appTextPrimary, fontWeight: FontWeight.w600, fontSize: 13),
+                ),
+                IconButton(
+                  icon: Icon(Icons.navigate_next_rounded, color: context.appTextPrimary),
+                  onPressed: page < _pageCount ? () => _pdfViewerController.nextPage() : null,
+                ),
+              ],
+            ),
           ),
           Row(
             children: [
