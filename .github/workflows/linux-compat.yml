@@ -64,7 +64,7 @@ jobs:
 
       - name: Package Debian (.deb)
         run: |
-          VERSION="1.2.1+20"
+          VERSION="$(awk '/^version:/ {print $2}' pubspec.yaml)"
           BUNDLE=build/linux/x64/release/bundle
 
           mkdir -p pkg/DEBIAN
