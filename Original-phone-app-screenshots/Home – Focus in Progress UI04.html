@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Home – Focus in progress</title>
+<meta name="claude:search" content="A dark-mode mobile study app home screen while a focus session runs. A top card shows Current focus time 0:00:16 with a pause button and the orange student icon, and below it a Crack BCS (52nd) study group card lists members at desks with study timers. A floating bar has Home, To-Do, Calendar and Books.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#121212;--panel:#1c1c1c;--orange:#ff6a1f;--text:#f0f0f0;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html,body{margin:0;background:#0b0b0b}
+body{font-family:"Inter","Roboto","Noto Sans","Segoe UI",-apple-system,Helvetica,Arial,sans-serif;color:var(--text)}
+.app{position:relative;max-width:420px;margin:0 auto;background:var(--bg)}
+svg *{vector-effect:non-scaling-stroke}
+.top{height:50px;display:flex;align-items:center;padding:0 17px}
+.dday{background:#242424;color:#a8a8a8;font-size:14.5px;height:23px;padding:0 7px;border-radius:12px;display:flex;align-items:center}
+.tools{margin-left:auto;display:flex;gap:23px;align-items:center;padding-right:4px}
+.tools svg{width:17px;height:17px;display:block}
+.allowed{position:absolute;right:0;height:33px;padding:0 0 0 17px;width:119px;display:flex;align-items:center;background:#1b1b1b;border-radius:17px 0 0 17px;font-size:15.5px;color:#f2f2f2;white-space:nowrap}
+
+.app{min-height:100vh;padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+.top .ttl{font-size:17px;font-weight:400;display:flex;gap:12px;font-variant-numeric:tabular-nums}
+.card1{position:relative;margin:0 11px;height:101px;border-radius:20px;background:#0a0a0a}
+.card1 .l{position:absolute;left:14px;top:15px;font-size:15.5px;font-weight:500;line-height:22px}
+.card1 .t{position:absolute;left:14px;top:40px;font-size:39px;line-height:46px;font-weight:600;letter-spacing:.4px;font-variant-numeric:tabular-nums;color:#ececec}
+.pause{position:absolute;left:178px;top:47px;width:31px;height:31px;border-radius:50%;background:#e6e6e6;display:flex;align-items:center;justify-content:center;gap:2.800px}
+.pause i{width:3.200px;height:10px;background:#1a1a1a;border-radius:.5px}
+.card1 .me{position:absolute;left:270px;width:56px;top:22px;text-align:center;color:var(--orange)}
+.card1 .me svg{display:block;width:43px;height:44px;margin:0 auto 7px;overflow:visible}
+.card1 .me span{font-size:13.5px;font-variant-numeric:tabular-nums;letter-spacing:.2px}
+.card2{position:relative;margin:7px 7px 0;border-radius:22px;background:#000;padding:0 9px 20px;min-height:600px}
+.card2 h2{margin:0;padding:17px 6px 0;font-size:20px;font-weight:400;line-height:26px}
+.dots{position:absolute;right:21px;top:22px;display:flex;gap:5.500px}
+.dots i{width:3px;height:3px;border-radius:50%;background:#d0d0d0}
+.sub{padding:15px 6px 0;font-size:16px;line-height:22px}
+.sub b{font-weight:400;color:var(--orange)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);margin-top:30px}
+.m{height:121px;text-align:center;color:#8c8c8c;font-size:13.5px;line-height:17px;min-width:0}
+.m svg{display:block;margin:0 auto 9px;width:36px;height:42px;overflow:visible;color:#777}
+.m .n{white-space:nowrap;overflow:hidden;padding:0 1px}
+.m .t{font-variant-numeric:tabular-nums}
+.m.me,.m.me svg{color:var(--orange)}
+.mono{font-family:"Courier New",ui-monospace,monospace;letter-spacing:.5px}
+.dock{position:fixed;left:0;right:0;bottom:calc(7px + env(safe-area-inset-bottom,0px));margin:0 auto;max-width:420px;height:54px;pointer-events:none}
+.dock>*{pointer-events:auto}
+.dock .allowed{bottom:63px;background:#1c1c1c}
+.pill{position:absolute;left:18px;width:263px;height:54px;border-radius:27px;background:#1c1c1c;border:1px solid #262626;display:flex;align-items:center;padding:0 3px}
+.pill a{flex:1;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#e4e4e4;text-decoration:none;font-size:11.5px;font-weight:500}
+.pill a svg{width:22px;height:22px}
+.pill a.on{flex:none;width:77px;border-radius:23px;background:linear-gradient(#444,#363636);color:#fff}
+.q{position:absolute;left:288px;width:54px;height:54px;border-radius:50%;background:#1c1c1c;border:1px solid #2a2a2a;display:grid;place-items:center;color:#777;font-size:30px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="desk" viewBox="0 0 36 42"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="butt"><path d="M25.500 8h7l2 9h-11z"/><path d="M29 17v12"/><path d="M1.500 29.500h33M1.500 35.500h33M1.500 29.500v12M34.500 29.500v12"/></g></symbol>
+<symbol id="clock" viewBox="0 0 36 42"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="9" r="7.500"/><path d="M9 4.500V9.500h3.500"/></g></symbol>
+<symbol id="person" viewBox="0 0 65 71" preserveAspectRatio="xMidYMax meet"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="24.500" cy="11" r="10"/><path d="M14.500 10.500h20M14.500 10.500 8 9.500M14.500 12 9 15.500"/><path d="M5.500 40.500C5.500 32 14 27 24.500 27c9 0 17 5 19 13.500"/><path d="M45.500 6h14.500l3 18.500H41z"/><path d="M51.500 24.500v16"/><path d="M0 41h65M0 50h65M1 41v30M64 41v30"/></g></symbol>
+</defs></svg>
+<div class="app">
+ <header class="top"><div class="ttl"><span>Bangladesh Affairs</span><span>0:01:46</span></div><div class="tools"><svg viewBox="0 0 24 24" fill="none" stroke="#f0f0f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 6.500H4M9 2 4 6.500 9 11"/><path d="M3 17.500h17M15 13l5 4.500-5 4.500"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="#f0f0f0" stroke-width="2"><rect x="2" y="2" width="8.500" height="8.500" rx="2.500"/><rect x="13.500" y="2" width="8.500" height="8.500" rx="2.500"/><rect x="2" y="13.500" width="8.500" height="8.500" rx="2.500"/><rect x="13.500" y="13.500" width="8.500" height="8.500" rx="2.500"/></svg></div></header>
+ <section class="card1">
+  <div class="l">Current focus time</div><div class="t">0:00:16</div><span class="pause"><i></i><i></i></span>
+  <div class="me"><svg viewBox="0 0 65 71"><use href="#person"/></svg><span>0:01:46</span></div>
+ </section>
+ <section class="card2">
+  <h2>Crack BCS (52nd)</h2><div class="dots"><i></i><i></i><i></i></div>
+  <div class="sub"><b>2 members</b> Studying</div>
+  <div class="grid" id="g"></div>
+ </section>
+</div>
+<div class="dock"><div class="allowed">Allowed Apps</div>
+<nav class="pill">
+<a class="on" href="#home"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2.500 11.500v1h2.500V21h5v-5.500h4V21h5v-8.500h2.500v-1z"/></svg>Home</a>
+<a href="#todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4.500"/><path d="m8 12.500 3 3 5-6"/></svg>To-Do</a>
+<a href="#calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="4"/><path d="M8 2.500v3M16 2.500v3"/><text x="12" y="17" text-anchor="middle" font-size="9.500" font-weight="700" fill="currentColor" stroke="none" font-family="Inter,Arial,sans-serif">11</text></svg>Calendar</a>
+<a href="#books"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 6.500C10 4.500 6.500 4 2.500 4.500v13c4-.5 7.500 0 9.500 2 2-2 5.500-2.500 9.500-2v-13C17.500 4 14 4.500 12 6.500zM12 6.500v13"/></svg>Books</a>
+</nav><div class="q">?</div></div>
+<script>
+var M=[["Aιια✨","10:21:55","c"],["jhoran","9:02:43"],["Hatch Tag","7:49:25"],["Psycho","7:09:42","c","mono"],
+["Meherin ...","7:06:45"],["COMBAT...","5:43:14"],["Yuji Yeag...","4:41:10","c"],["tuktuk1807","3:10:07"],
+["🌸🍀🌸","3:07:29"],["Blooming...","2:38:08"],["LaboniKe...","2:27:20"],["taj","2:07:23"],
+["sms17","1:50:12","me"],["t_o_m_aa","1:48:58"],["Nila cho...","0:45:04"],["rose 🕊️","0:44:51","c"]];
+document.getElementById("g").innerHTML=M.map(function(m){
+ var ic=m[2]=="me"?'<use href="#person"/>':(m[2]=="c"?'<use href="#clock"/>':'')+'<use href="#desk"/>';
+ return '<div class="m'+(m[2]=="me"?' me':'')+'"><svg viewBox="0 0 36 42">'+ic+'</svg><div class="n'+(m[3]?' '+m[3]:'')+'">'+m[0]+'</div><div class="t">'+m[1]+'</div></div>';
+}).join("");
+</script></body></html>

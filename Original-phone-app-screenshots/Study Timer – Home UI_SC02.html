@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Study Timer</title>
+<meta name="claude:search" content="A dark-mode mobile study timer home screen. It shows a large stopwatch, a total for the day, tabs for Timer, Books, Statistics and Planner, and a list of subjects (Bangladesh Affairs, English, Bengali subjects, Math and Analytical) each with a colored play button and a time. A floating bottom bar has Home, To-Do, Calendar and Groups.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#121212; --panel:#1c1c1c; --muted:#8a8a8a; --text:#f0f0f0; --line:#222;
+  color-scheme:dark; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+}
+*,*::before,*::after{box-sizing:inherit}
+html,body{margin:0;background:#0b0b0b}
+body{font-family:"Inter","Roboto","Noto Sans","Noto Sans Bengali","Kalpurush","Nirmala UI","Segoe UI",-apple-system,Helvetica,Arial,sans-serif;color:var(--text)}
+.app{position:relative;max-width:420px;min-height:100vh;margin:0 auto;background:var(--bg);padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+
+.top{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 14px}
+.dday{background:#242424;color:#d8d8d8;font-size:14.5px;height:23px;padding:0 7px;border-radius:12px;display:flex;align-items:center}
+.top h1{margin:0;font-size:16px;font-weight:500;color:#f2f2f2;position:absolute;left:0;right:0;text-align:center;pointer-events:none}
+.top svg{width:17px;height:17px;display:block;margin-right:4px}
+
+.timer{position:relative;height:94px;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:500;letter-spacing:.5px;font-variant-numeric:tabular-nums;color:#f4f4f4}
+.timer .help{position:absolute;left:calc(50% + 92px);top:calc(50% - 6px);width:14px;height:14px;color:#9a9a9a}
+.sub{height:20px;margin-top:-4px;text-align:center;font-size:15px;color:var(--muted);letter-spacing:.3px}
+
+.tabs{margin-top:7px;height:42px;display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line);position:relative}
+.tabs a{display:flex;justify-content:center;align-items:center;padding-bottom:4px;font-size:16px;color:#7f7f7f;text-decoration:none;position:relative}
+.tabs a.on{color:#f4f4f4}
+.tabs a.on::after{content:"";position:absolute;bottom:-1px;left:50%;width:34px;height:3px;margin-left:-17px;background:#f4f4f4;border-radius:2px}
+
+.row{height:52.5px;display:flex;align-items:center;padding-left:18px}
+.play{width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center}
+.play svg{width:12px;height:12px;margin-left:2px}
+.name{flex:1;margin-left:10px;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.time{font-size:17px;font-variant-numeric:tabular-nums;color:#ececec}
+.more{width:36px;height:28px;display:grid;place-items:center}
+.more svg{width:6px;height:14px}
+
+.dock{position:fixed;left:0;right:0;bottom:calc(7px + env(safe-area-inset-bottom,0px));margin:0 auto;max-width:420px;height:54px;pointer-events:none}
+.dock>*{pointer-events:auto}
+.pill{position:absolute;left:18px;width:263px;height:54px;border-radius:27px;background:var(--panel);border:1px solid #262626;display:flex;align-items:center;padding:0 3px}
+.pill a{flex:1;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#e4e4e4;text-decoration:none;font-size:11.5px;font-weight:500}
+.pill a svg{width:22px;height:22px}
+.pill a.on{flex:none;width:77px;border-radius:23px;background:linear-gradient(#444,#363636);color:#fff}
+.q{position:absolute;left:288px;width:54px;height:54px;border-radius:50%;background:var(--panel);border:1px solid #2a2a2a;display:grid;place-items:center;color:#777;font-size:30px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <span class="dday">D-Day</span>
+    <h1>Fri, 12/11</h1>
+    <svg viewBox="0 0 24 24" fill="none" stroke="#f0f0f0" stroke-width="2.2"><rect x="2" y="2" width="8.500" height="8.500" rx="2.500"/><rect x="13.500" y="2" width="8.500" height="8.500" rx="2.500"/><rect x="2" y="13.500" width="8.500" height="8.500" rx="2.500"/><rect x="13.500" y="13.500" width="8.500" height="8.500" rx="2.500"/></svg>
+  </header>
+
+  <div class="timer">0:01:30
+    <svg class="help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.500 9.500a2.600 2.600 0 1 1 3.700 2.300c-.8.400-1.200 1-1.200 1.900M12 17v.1" stroke-linecap="round"/></svg>
+  </div>
+  <div class="sub">52m 52s</div>
+
+  <nav class="tabs">
+    <a class="on" href="#timer">Timer</a><a href="#books">Books</a><a href="#stats">Statistics</a><a href="#planner">Planner</a>
+  </nav>
+
+  <main id="list"></main>
+</div>
+
+<div class="dock"><nav class="pill">
+  <a class="on" href="#home"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2.500 11.500v1h2.500V21h5v-5.500h4V21h5v-8.500h2.500v-1z"/></svg>Home</a>
+  <a href="#todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4.500"/><path d="m8 12.500 3 3 5-6"/></svg>To-Do</a>
+  <a href="#calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="4"/><path d="M8 2.500v3M16 2.500v3"/><text x="12" y="17" text-anchor="middle" font-size="9.500" font-weight="700" fill="currentColor" stroke="none" font-family="Inter,Arial,sans-serif">11</text></svg>Calendar</a>
+  <a href="#groups"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.500" cy="7.500" r="3.500"/><path d="M2.500 20c0-4 2.500-6 6-6s6 2 6 6"/><path d="M15.500 4.200a3.500 3.500 0 0 1 0 6.600M17.500 14.500c2.500.8 4 2.700 4 5.500"/></svg>Groups</a>
+</nav>
+<div class="q">?</div></div>
+
+<script>
+var items=[
+ ["Bangladesh Affairs","#e5747a","0:01:30"],
+ ["English","#9a6bd3","0:00:00"],
+ ["Others","#ff7010","0:00:00"],
+ ["পত্রিকা","#ff7010","0:00:00"],
+ ["পরীক্ষা","#ff7010","0:00:00"],
+ ["বাংলা","#ff7010","0:00:00"],
+ ["বিজ্ঞান","#ff7010","0:00:00"],
+ ["আন্তর্জাতিক","#ff7010","0:00:00"],
+ ["Written","#ff7010","0:00:00"],
+ ["Math and Analytical","#e53935","0:00:00"]
+];
+var tri='<svg viewBox="0 0 12 12"><path d="M1.500 1.200 10.500 6l-9 4.800z" fill="#141414" stroke="#141414" stroke-width="1.200" stroke-linejoin="round"/></svg>';
+var dots='<svg viewBox="0 0 6 14" fill="#e6e6e6"><circle cx="3" cy="2" r="1.400"/><circle cx="3" cy="7" r="1.400"/><circle cx="3" cy="12" r="1.400"/></svg>';
+document.getElementById("list").innerHTML=items.map(function(i){
+  return '<div class="row"><span class="play" style="background:'+i[1]+'">'+tri+'</span><span class="name">'+i[0]+'</span><span class="time">'+i[2]+'</span><span class="more">'+dots+'</span></div>';
+}).join("");
+</script>
+</body>
+</html>

@@ -72,3 +72,7 @@ changelog_pending.md
 .env.*
 !.env.example
 
+
+# Build artifacts (never commit)
+*.zip
+*.xapk

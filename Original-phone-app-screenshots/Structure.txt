@@ -1,0 +1,538 @@
+Directory structure:
+└── huneyoliv-desky/
+    ├── README.md
+    ├── README.pt-BR.md
+    ├── README.zh-CN.md
+    ├── analysis_options.yaml
+    ├── CHANGELOG.md
+    ├── index.html
+    ├── LICENSE
+    ├── microsoft_store_listing.csv
+    ├── NOTICE.md
+    ├── pending_changelog.md
+    ├── pubspec.lock
+    ├── pubspec.yaml
+    ├── .env.example
+    ├── .metadata
+    ├── assets/
+    │   ├── fonts/
+    │   │   ├── AppleEmoji.ttf
+    │   │   ├── E1234-OFL.txt
+    │   │   ├── E1234.ttf
+    │   │   ├── MaterialIcons-LICENSE.txt
+    │   │   ├── MaterialIcons-Regular.otf
+    │   │   ├── NotoColorEmoji.ttf
+    │   │   ├── OFL.txt
+    │   │   ├── Pretendard-Black.otf
+    │   │   ├── Pretendard-Bold.otf
+    │   │   ├── Pretendard-ExtraBold.otf
+    │   │   ├── Pretendard-ExtraLight.otf
+    │   │   ├── Pretendard-Light.otf
+    │   │   ├── Pretendard-Medium.otf
+    │   │   ├── Pretendard-OFL.txt
+    │   │   ├── Pretendard-Regular.otf
+    │   │   ├── Pretendard-SemiBold.otf
+    │   │   ├── Pretendard-Thin.otf
+    │   │   ├── SF-Pro-Display-Bold.otf
+    │   │   ├── SF-Pro-Display-Medium.otf
+    │   │   ├── SF-Pro-Display-Regular.otf
+    │   │   ├── SF-Pro-Display-Semibold.otf
+    │   │   ├── SF-Pro-Text-Bold.otf
+    │   │   ├── SF-Pro-Text-Light.otf
+    │   │   ├── SF-Pro-Text-Medium.otf
+    │   │   ├── SF-Pro-Text-Regular.otf
+    │   │   └── SF-Pro-Text-Semibold.otf
+    │   ├── lottie/
+    │   │   ├── like_heart.json
+    │   │   └── ncoin_flip_particle.json
+    │   └── translations/
+    │       ├── da.json
+    │       ├── de.json
+    │       ├── en.json
+    │       ├── es.json
+    │       ├── et.json
+    │       ├── fi.json
+    │       ├── fr.json
+    │       ├── hi.json
+    │       ├── id.json
+    │       ├── it.json
+    │       ├── ja.json
+    │       ├── ko.json
+    │       ├── lt.json
+    │       ├── lv.json
+    │       ├── nb.json
+    │       ├── nl.json
+    │       ├── pl.json
+    │       ├── pt.json
+    │       ├── ru.json
+    │       ├── sv.json
+    │       ├── th.json
+    │       ├── tr.json
+    │       ├── vi.json
+    │       ├── zh-CN.json
+    │       ├── zh-Hans.json
+    │       ├── zh-Hant.json
+    │       ├── zh-HK.json
+    │       └── zh-TW.json
+    ├── docs/
+    │   ├── api_endpoints.md
+    │   ├── api_matrix.md
+    │   ├── index.html
+    │   ├── openapi.yaml
+    │   └── swagger_ui.html
+    ├── lib/
+    │   ├── main.dart
+    │   ├── core/
+    │   │   ├── api/
+    │   │   │   ├── api_client.dart
+    │   │   │   ├── api_exception.dart
+    │   │   │   └── auth_interceptor.dart
+    │   │   ├── cdn/
+    │   │   │   └── cdn_resolver.dart
+    │   │   ├── config/
+    │   │   │   └── env_config.dart
+    │   │   ├── constants/
+    │   │   │   ├── api_constants.dart
+    │   │   │   └── app_constants.dart
+    │   │   ├── diagnostics/
+    │   │   │   └── crash_log.dart
+    │   │   ├── localization/
+    │   │   │   └── app_translation.dart
+    │   │   ├── oauth/
+    │   │   │   ├── oauth_desktop_service.dart
+    │   │   │   ├── oauth_exception.dart
+    │   │   │   ├── oauth_pkce.dart
+    │   │   │   ├── oauth_user_info.dart
+    │   │   │   ├── social_signup_exception.dart
+    │   │   │   └── providers/
+    │   │   │       └── google_oauth_service.dart
+    │   │   ├── pdf/
+    │   │   │   ├── macos_document_channel.dart
+    │   │   │   ├── pdf_open_request.dart
+    │   │   │   └── single_instance_channel.dart
+    │   │   ├── router/
+    │   │   │   └── app_router.dart
+    │   │   ├── services/
+    │   │   │   ├── discord_ipc_protocol.dart
+    │   │   │   ├── discord_rpc_coordinator.dart
+    │   │   │   ├── discord_rpc_service.dart
+    │   │   │   ├── smartbook_window_service.dart
+    │   │   │   ├── update_service.dart
+    │   │   │   └── webcam_service.dart
+    │   │   ├── storage/
+    │   │   │   └── secure_storage.dart
+    │   │   ├── theme/
+    │   │   │   ├── app_colors.dart
+    │   │   │   ├── app_text_styles.dart
+    │   │   │   ├── app_theme.dart
+    │   │   │   ├── theme_palette.dart
+    │   │   │   ├── timer_appearance.dart
+    │   │   │   └── timer_media_store.dart
+    │   │   ├── utils/
+    │   │   │   ├── color_utils.dart
+    │   │   │   ├── json_utils.dart
+    │   │   │   ├── package_helper.dart
+    │   │   │   ├── study_date_helper.dart
+    │   │   │   └── study_day_helper.dart
+    │   │   └── window/
+    │   │       ├── overlay_window_channel.dart
+    │   │       ├── window_state.dart
+    │   │       └── window_state_store.dart
+    │   ├── data/
+    │   │   ├── models/
+    │   │   │   ├── category_model.dart
+    │   │   │   ├── challenge_model.dart
+    │   │   │   ├── chat_message_model.dart
+    │   │   │   ├── country_model.dart
+    │   │   │   ├── dday_model.dart
+    │   │   │   ├── flashcard_model.dart
+    │   │   │   ├── group_member_model.dart
+    │   │   │   ├── group_model.dart
+    │   │   │   ├── notification_model.dart
+    │   │   │   ├── offline_session_model.dart
+    │   │   │   ├── rank_entry_model.dart
+    │   │   │   ├── sticker_model.dart
+    │   │   │   ├── studicon_item_model.dart
+    │   │   │   ├── subject_model.dart
+    │   │   │   ├── timetable_model.dart
+    │   │   │   ├── todo_item_model.dart
+    │   │   │   ├── user_model.dart
+    │   │   │   └── white_noise_track.dart
+    │   │   └── repositories/
+    │   │       ├── auth_repository.dart
+    │   │       ├── cam_upload_repository.dart
+    │   │       ├── challenge_repository.dart
+    │   │       ├── chat_media_repository.dart
+    │   │       ├── flashcard_repository.dart
+    │   │       ├── group_admin_repository.dart
+    │   │       ├── group_repository.dart
+    │   │       ├── notification_repository.dart
+    │   │       ├── offline_sync_repository.dart
+    │   │       ├── planner_repository.dart
+    │   │       ├── rank_repository.dart
+    │   │       ├── settings_repository.dart
+    │   │       ├── store_repository.dart
+    │   │       ├── subject_repository.dart
+    │   │       ├── timer_repository.dart
+    │   │       └── timetable_repository.dart
+    │   ├── features/
+    │   │   ├── auth/
+    │   │   │   ├── auth_notifier.dart
+    │   │   │   ├── login_screen.dart
+    │   │   │   └── signup_screen.dart
+    │   │   ├── challenges/
+    │   │   │   └── challenges_screen.dart
+    │   │   ├── flashcards/
+    │   │   │   ├── flashcard_notifier.dart
+    │   │   │   ├── flashcard_study_screen.dart
+    │   │   │   ├── flashcards_screen.dart
+    │   │   │   └── widgets/
+    │   │   │       ├── create_card_dialog.dart
+    │   │   │       └── create_deck_dialog.dart
+    │   │   ├── groups/
+    │   │   │   ├── group_detail_screen.dart
+    │   │   │   ├── group_leader_panel.dart
+    │   │   │   ├── group_order.dart
+    │   │   │   ├── groups_screen.dart
+    │   │   │   ├── lifecycle_poll_coordinator.dart
+    │   │   │   └── widgets/
+    │   │   │       ├── group_studicon_picker_dialog.dart
+    │   │   │       ├── member_live_timer.dart
+    │   │   │       ├── member_sheet.dart
+    │   │   │       └── sticker_picker_panel.dart
+    │   │   ├── notifications/
+    │   │   │   ├── notifications_notifier.dart
+    │   │   │   ├── notifications_screen.dart
+    │   │   │   ├── notifications_state.dart
+    │   │   │   └── widgets/
+    │   │   │       ├── notification_bell.dart
+    │   │   │       └── notification_panel_dialog.dart
+    │   │   ├── planner/
+    │   │   │   ├── planner_screen.dart
+    │   │   │   └── timetable_screen.dart
+    │   │   ├── profile/
+    │   │   │   ├── profile_screen.dart
+    │   │   │   └── widgets/
+    │   │   │       └── delete_account_dialog.dart
+    │   │   ├── ranks/
+    │   │   │   ├── ranks_screen.dart
+    │   │   │   ├── session_derivations.dart
+    │   │   │   ├── stats_derivations.dart
+    │   │   │   ├── timeline_derivations.dart
+    │   │   │   └── widgets/
+    │   │   │       ├── cumulative_and_quarter.dart
+    │   │   │       ├── heatmap_grid.dart
+    │   │   │       ├── stats_summary_cards.dart
+    │   │   │       ├── study_calendar.dart
+    │   │   │       ├── time_of_day_cards.dart
+    │   │   │       └── timeline_tab.dart
+    │   │   ├── settings/
+    │   │   │   ├── settings_notifier.dart
+    │   │   │   ├── settings_state.dart
+    │   │   │   ├── theme_notifier.dart
+    │   │   │   └── widgets/
+    │   │   │       ├── blocked_users_dialog.dart
+    │   │   │       ├── change_password_dialog.dart
+    │   │   │       ├── faq_help_dialog.dart
+    │   │   │       ├── open_source_licenses_dialog.dart
+    │   │   │       ├── privacy_policy_dialog.dart
+    │   │   │       ├── select_country_dialog.dart
+    │   │   │       ├── select_language_dialog.dart
+    │   │   │       ├── study_preferences_dialog.dart
+    │   │   │       ├── terms_of_service_dialog.dart
+    │   │   │       └── theme_selection_dialog.dart
+    │   │   ├── smartbook/
+    │   │   │   └── smartbook_screen.dart
+    │   │   ├── store/
+    │   │   │   └── store_screen.dart
+    │   │   ├── timer/
+    │   │   │   ├── focus_mode_notifier.dart
+    │   │   │   ├── offline_sync_notifier.dart
+    │   │   │   ├── timer_notifier.dart
+    │   │   │   ├── timer_screen.dart
+    │   │   │   ├── timer_session_store.dart
+    │   │   │   └── widgets/
+    │   │   │       ├── manual_study_log_dialog.dart
+    │   │   │       ├── pomodoro_config_dialog.dart
+    │   │   │       ├── progress_ring_painter.dart
+    │   │   │       ├── subject_management_dialog.dart
+    │   │   │       ├── subject_selector.dart
+    │   │   │       ├── timer_display.dart
+    │   │   │       └── timer_video_background.dart
+    │   │   └── updates/
+    │   │       ├── semver.dart
+    │   │       ├── update_channel.dart
+    │   │       ├── update_notifier.dart
+    │   │       ├── models/
+    │   │       │   └── update_model.dart
+    │   │       └── widgets/
+    │   │           ├── update_button.dart
+    │   │           └── update_dialog.dart
+    │   └── shared/
+    │       └── widgets/
+    │           ├── app_shell.dart
+    │           ├── app_title_bar.dart
+    │           ├── classic_top_tabs.dart
+    │           ├── classic_zoom.dart
+    │           ├── flames_badge.dart
+    │           ├── notification_visuals.dart
+    │           ├── notifications_panel.dart
+    │           ├── sidebar_nav.dart
+    │           ├── studicon_avatar.dart
+    │           └── subject_chip.dart
+    ├── linux/
+    │   ├── CMakeLists.txt
+    │   ├── archpkg/
+    │   │   └── PKGBUILD
+    │   ├── flutter/
+    │   │   ├── CMakeLists.txt
+    │   │   ├── generated_plugin_registrant.cc
+    │   │   ├── generated_plugin_registrant.h
+    │   │   └── generated_plugins.cmake
+    │   └── runner/
+    │       ├── CMakeLists.txt
+    │       ├── main.cc
+    │       ├── my_application.cc
+    │       └── my_application.h
+    ├── macos/
+    │   ├── Flutter/
+    │   │   ├── Flutter-Debug.xcconfig
+    │   │   ├── Flutter-Release.xcconfig
+    │   │   └── GeneratedPluginRegistrant.swift
+    │   ├── Runner/
+    │   │   ├── AppDelegate.swift
+    │   │   ├── DebugProfile.entitlements
+    │   │   ├── Info.plist
+    │   │   ├── MainFlutterWindow.swift
+    │   │   ├── Release.entitlements
+    │   │   ├── Assets.xcassets/
+    │   │   │   └── AppIcon.appiconset/
+    │   │   │       └── Contents.json
+    │   │   ├── Base.lproj/
+    │   │   │   └── MainMenu.xib
+    │   │   └── Configs/
+    │   │       ├── AppInfo.xcconfig
+    │   │       ├── Debug.xcconfig
+    │   │       ├── Release.xcconfig
+    │   │       └── Warnings.xcconfig
+    │   └── RunnerTests/
+    │       └── RunnerTests.swift
+    ├── scripts/
+    │   ├── build_archpkg.sh
+    │   ├── extract_changelog.py
+    │   ├── run_all_tests.ps1
+    │   ├── test_runner.bat
+    │   ├── test_runner.ps1
+    │   └── translate_store_release_notes.py
+    ├── test/
+    │   ├── widget_test.dart
+    │   ├── core/
+    │   │   ├── app_translation_test.dart
+    │   │   ├── cdn_resolver_test.dart
+    │   │   ├── webcam_service_test.dart
+    │   │   ├── diagnostics/
+    │   │   │   └── crash_log_test.dart
+    │   │   ├── pdf/
+    │   │   │   ├── pdf_open_request_test.dart
+    │   │   │   └── single_instance_channel_test.dart
+    │   │   ├── services/
+    │   │   │   ├── discord_rpc_service_test.dart
+    │   │   │   └── discord_windows_pipe_test.dart
+    │   │   ├── storage/
+    │   │   │   ├── secure_storage_native_test.dart
+    │   │   │   └── secure_storage_test.dart
+    │   │   └── window/
+    │   │       ├── window_placement_test.dart
+    │   │       └── window_state_test.dart
+    │   ├── data/
+    │   │   ├── auth_repository_test.dart
+    │   │   ├── group_admin_repository_test.dart
+    │   │   ├── group_studicon_test.dart
+    │   │   ├── subject_repository_test.dart
+    │   │   ├── timetable_model_test.dart
+    │   │   └── user_model_test.dart
+    │   ├── features/
+    │   │   ├── store_screen_test.dart
+    │   │   ├── auth/
+    │   │   │   └── login_screen_test.dart
+    │   │   ├── challenges/
+    │   │   │   ├── challenge_repository_test.dart
+    │   │   │   └── challenges_screen_test.dart
+    │   │   ├── flashcards/
+    │   │   │   └── flashcards_screen_test.dart
+    │   │   ├── groups/
+    │   │   │   ├── cam_upload_repository_test.dart
+    │   │   │   ├── chat_media_repository_test.dart
+    │   │   │   ├── group_admin_repository_test.dart
+    │   │   │   ├── group_chat_send_test.dart
+    │   │   │   ├── group_detail_screen_test.dart
+    │   │   │   ├── group_leader_panel_test.dart
+    │   │   │   ├── group_nudge_test.dart
+    │   │   │   ├── group_order_test.dart
+    │   │   │   ├── group_repository_test.dart
+    │   │   │   ├── groups_region_test.dart
+    │   │   │   ├── groups_screen_test.dart
+    │   │   │   ├── lifecycle_poll_coordinator_test.dart
+    │   │   │   ├── member_live_timer_test.dart
+    │   │   │   └── member_sheet_test.dart
+    │   │   ├── notifications/
+    │   │   │   ├── notification_api_contract_test.dart
+    │   │   │   ├── notification_repository_test.dart
+    │   │   │   ├── notifications_notifier_test.dart
+    │   │   │   └── notifications_screen_test.dart
+    │   │   ├── planner/
+    │   │   │   ├── planner_repository_test.dart
+    │   │   │   ├── planner_screen_test.dart
+    │   │   │   ├── planner_unification_test.dart
+    │   │   │   ├── timetable_repository_test.dart
+    │   │   │   └── timetable_screen_test.dart
+    │   │   ├── profile/
+    │   │   │   ├── delete_account_dialog_test.dart
+    │   │   │   └── profile_screen_test.dart
+    │   │   ├── ranks/
+    │   │   │   ├── heatmap_and_calendar_test.dart
+    │   │   │   ├── heatmap_grid_test.dart
+    │   │   │   ├── hourly_map_test.dart
+    │   │   │   ├── hourly_midnight_test.dart
+    │   │   │   ├── rank_repository_test.dart
+    │   │   │   ├── rank_scope_preference_test.dart
+    │   │   │   ├── ranks_screen_test.dart
+    │   │   │   ├── ranks_stats_tab_test.dart
+    │   │   │   ├── session_derivations_test.dart
+    │   │   │   ├── stats_cards_test.dart
+    │   │   │   ├── stats_derivations_test.dart
+    │   │   │   ├── stats_i18n_test.dart
+    │   │   │   ├── stats_window_integration_test.dart
+    │   │   │   ├── subject_series_test.dart
+    │   │   │   ├── time_of_day_cards_test.dart
+    │   │   │   ├── timeline_derivations_test.dart
+    │   │   │   └── timeline_screen_test.dart
+    │   │   ├── settings/
+    │   │   │   ├── account_and_study_settings_test.dart
+    │   │   │   ├── legal_dialogs_test.dart
+    │   │   │   ├── system_theme_app_test.dart
+    │   │   │   ├── theme_selection_dialog_test.dart
+    │   │   │   ├── timer_appearance_test.dart
+    │   │   │   └── timer_media_store_test.dart
+    │   │   ├── smartbook/
+    │   │   │   └── smartbook_test.dart
+    │   │   ├── store/
+    │   │   │   ├── store_repository_test.dart
+    │   │   │   └── studicon_avatar_widget_test.dart
+    │   │   ├── timer/
+    │   │   │   ├── focus_mode_widget_test.dart
+    │   │   │   ├── subject_management_dialog_test.dart
+    │   │   │   ├── subject_name_theme_test.dart
+    │   │   │   ├── timer_app_exit_test.dart
+    │   │   │   ├── timer_appearance_test.dart
+    │   │   │   ├── timer_break_and_reset_test.dart
+    │   │   │   ├── timer_layout_stability_test.dart
+    │   │   │   ├── timer_notifier_test.dart
+    │   │   │   ├── timer_resize_test.dart
+    │   │   │   ├── timer_screen_test.dart
+    │   │   │   ├── timer_session_resync_test.dart
+    │   │   │   └── timer_video_background_test.dart
+    │   │   └── updates/
+    │   │       ├── semver_test.dart
+    │   │       ├── update_channel_test.dart
+    │   │       └── update_widgets_test.dart
+    │   ├── shared/
+    │   │   ├── classic_zoom_test.dart
+    │   │   ├── sidebar_pdf_entry_test.dart
+    │   │   └── widgets/
+    │   │       ├── classic_top_tabs_test.dart
+    │   │       ├── sidebar_nav_test.dart
+    │   │       └── studicon_avatar_test.dart
+    │   └── unit/
+    │       ├── api_hardcoded_values_test.dart
+    │       ├── app_title_bar_test.dart
+    │       ├── app_translation_test.dart
+    │       ├── auth_notifier_social_test.dart
+    │       ├── cdn_studicon_test.dart
+    │       ├── challenge_model_test.dart
+    │       ├── challenge_repository_test.dart
+    │       ├── chat_reactions_media_test.dart
+    │       ├── day_rule_test.dart
+    │       ├── dday_calculation_test.dart
+    │       ├── delete_account_test.dart
+    │       ├── discord_ipc_protocol_test.dart
+    │       ├── discord_rpc_service_test.dart
+    │       ├── flashcard_models_test.dart
+    │       ├── flashcard_repository_test.dart
+    │       ├── flashcard_test.dart
+    │       ├── focus_mode_notifier_test.dart
+    │       ├── focus_mode_test.dart
+    │       ├── fonts_verification_test.dart
+    │       ├── group_admin_repository_test.dart
+    │       ├── group_member_sort_test.dart
+    │       ├── group_models_test.dart
+    │       ├── group_rank_date_test.dart
+    │       ├── group_ranking_fix_test.dart
+    │       ├── group_repository_test.dart
+    │       ├── group_room_translations_test.dart
+    │       ├── groups_sync_and_translations_test.dart
+    │       ├── i18n_fallback_test.dart
+    │       ├── language_fix_test.dart
+    │       ├── light_theme_contrast_helper.dart
+    │       ├── light_theme_render_test.dart
+    │       ├── manual_study_log_test.dart
+    │       ├── new_translations_validation_test.dart
+    │       ├── notification_bell_test.dart
+    │       ├── oauth_desktop_service_test.dart
+    │       ├── oauth_pkce_test.dart
+    │       ├── oauth_services_test.dart
+    │       ├── offline_sync_test.dart
+    │       ├── package_helper_test.dart
+    │       ├── pomodoro_timer_test.dart
+    │       ├── rank_entry_model_test.dart
+    │       ├── rank_repository_test.dart
+    │       ├── settings_notifier_test.dart
+    │       ├── settings_repository_test.dart
+    │       ├── signup_flow_test.dart
+    │       ├── store_my_studicons_test.dart
+    │       ├── studicon_poses_test.dart
+    │       ├── study_date_helper_test.dart
+    │       ├── study_day_helper_test.dart
+    │       ├── subject_model_test.dart
+    │       ├── subject_repository_test.dart
+    │       ├── text_contrast_test.dart
+    │       ├── theme_palette_test.dart
+    │       ├── theme_propagation_complete_test.dart
+    │       ├── timer_daily_log_study_day_test.dart
+    │       ├── timer_day_reset_test.dart
+    │       ├── timer_sync_time_test.dart
+    │       ├── timer_tab_switch_persistence_test.dart
+    │       ├── timer_task_start_test.dart
+    │       ├── timetable_block_test.dart
+    │       ├── update_model_test.dart
+    │       ├── update_notifier_test.dart
+    │       └── update_service_test.dart
+    ├── tool/
+    │   └── native_video_smoke.dart
+    ├── windows/
+    │   ├── CMakeLists.txt
+    │   ├── flutter/
+    │   │   ├── CMakeLists.txt
+    │   │   ├── generated_plugin_registrant.cc
+    │   │   ├── generated_plugin_registrant.h
+    │   │   └── generated_plugins.cmake
+    │   ├── installer/
+    │   │   └── desky_setup.iss
+    │   └── runner/
+    │       ├── CMakeLists.txt
+    │       ├── flutter_window.cpp
+    │       ├── flutter_window.h
+    │       ├── main.cpp
+    │       ├── resource.h
+    │       ├── runner.exe.manifest
+    │       ├── Runner.rc
+    │       ├── utils.cpp
+    │       ├── utils.h
+    │       ├── win32_window.cpp
+    │       └── win32_window.h
+    └── .github/
+        └── workflows/
+            ├── ci.yml
+            ├── pages.yml
+            └── release.yml
+
