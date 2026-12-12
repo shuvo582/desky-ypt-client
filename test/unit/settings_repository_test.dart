@@ -1,6 +1,7 @@
 import 'package:desky/core/api/api_client.dart';
 import 'package:desky/data/models/category_model.dart';
 import 'package:desky/data/models/country_model.dart';
+import 'package:desky/data/models/user_model.dart';
 import 'package:desky/data/repositories/settings_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -202,6 +203,65 @@ void main() {
       expect(saved.gmtOffset, 9);
       expect(saved.startTime, '5 AM JST');
       expect(saved.startHour, 5);
+    });
+
+    test('getSavedCountryOrNull distinguishes "never chosen" from Brazil',
+        () async {
+      final repo = SettingsRepository(prefs: prefs);
+
+      expect(await repo.hasSavedCountry(), isFalse);
+      expect(await repo.getSavedCountryOrNull(), isNull);
+      // The plain getter still falls back to the historical default.
+      expect((await repo.getSavedCountry()).code, 'BR');
+
+      await repo.saveCountry(const CountryModel(
+        id: 47,
+        name: 'BANGLADESH',
+        code: 'BD',
+        timezone: 'Asia/Dhaka',
+        continent: 'Asia',
+        gmtOffset: 6,
+      ));
+
+      expect(await repo.hasSavedCountry(), isTrue);
+      final saved = await repo.getSavedCountryOrNull();
+      expect(saved?.id, 47);
+      expect(saved?.code, 'BD');
+      expect(saved?.gmtOffset, 6);
+    });
+
+    test('Bangladesh is available offline in the fallback country list',
+        () {
+      final bd = SettingsRepository.defaultFallbackCountries
+          .where((c) => c.code == 'BD')
+          .toList();
+      expect(bd, hasLength(1));
+      expect(bd.single.id, 47);
+      expect(bd.single.timezone, 'Asia/Dhaka');
+    });
+
+    test('UserModel parses and round-trips the profile country', () {
+      final user = UserModel.fromJson({
+        'id': 1,
+        'n': 'student',
+        'coid': 47,
+        'cott': 'BANGLADESH',
+        'cod': 'BD',
+        'cotz': 'Asia/Dhaka',
+        'g': 6.0,
+      }, 'token');
+
+      expect(user.hasCountry, isTrue);
+      expect(user.countryId, 47);
+      expect(user.countryCode, 'BD');
+      expect(user.countryTimezone, 'Asia/Dhaka');
+      expect(user.countryGmtOffset, 6.0);
+
+      final roundTrip = UserModel.fromJson(user.toJson(), 'token');
+      expect(roundTrip.countryId, 47);
+      expect(roundTrip.countryCode, 'BD');
+      expect(roundTrip.countryTimezone, 'Asia/Dhaka');
+      expect(roundTrip.countryGmtOffset, 6.0);
     });
 
     test('saveLanguage and getSavedLanguage persist correctly', () async {

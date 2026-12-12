@@ -72,6 +72,7 @@ class SettingsRepository {
     CountryModel(id: 57, name: 'COLOMBIA', code: 'CO', timezone: 'America/Bogota', continent: 'South America'),
     CountryModel(id: 51, name: 'PERU', code: 'PE', timezone: 'America/Lima', continent: 'South America'),
     CountryModel(id: 61, name: 'AUSTRALIA', code: 'AU', timezone: 'Australia/Sydney', continent: 'Oceania'),
+    CountryModel(id: 47, name: 'BANGLADESH', code: 'BD', timezone: 'Asia/Dhaka', continent: 'Asia'),
     CountryModel(id: 91, name: 'INDIA', code: 'IN', timezone: 'Asia/Kolkata', continent: 'Asia'),
     CountryModel(id: 62, name: 'INDONESIA', code: 'ID', timezone: 'Asia/Jakarta', continent: 'Asia'),
     CountryModel(id: 84, name: 'VIETNAM', code: 'VN', timezone: 'Asia/Ho_Chi_Minh', continent: 'Asia'),
@@ -185,11 +186,24 @@ class SettingsRepository {
     return defaultFallbackCategories;
   }
 
-  Future<CountryModel> getSavedCountry() async {
+  /// Whether the user has ever saved a country explicitly.
+  Future<bool> hasSavedCountry() async {
+    try {
+      final prefs = _prefs ?? await SharedPreferences.getInstance();
+      return prefs.containsKey(keyCountryId);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// The saved country, or null when no country was stored yet. Used to tell
+  /// "never chosen" apart from "chose Brazil", so the account country can fill
+  /// the gap instead of the hardcoded default.
+  Future<CountryModel?> getSavedCountryOrNull() async {
     try {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
       final id = prefs.getInt(keyCountryId);
-      if (id == null) return defaultCountry;
+      if (id == null) return null;
 
       return CountryModel(
         id: id,
@@ -203,8 +217,12 @@ class SettingsRepository {
             (id == defaultCountry.id ? defaultCountry.startTime : null),
       );
     } catch (_) {
-      return defaultCountry;
+      return null;
     }
+  }
+
+  Future<CountryModel> getSavedCountry() async {
+    return (await getSavedCountryOrNull()) ?? defaultCountry;
   }
 
   Future<void> saveCountry(CountryModel country) async {

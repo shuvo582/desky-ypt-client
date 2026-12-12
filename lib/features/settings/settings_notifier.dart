@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../data/models/country_model.dart';
+import '../../data/models/user_model.dart';
 import '../../data/repositories/settings_repository.dart';
 import '../../core/theme/timer_appearance.dart';
 import '../../core/utils/study_day_helper.dart';
@@ -24,6 +25,10 @@ final settingsNotifierProvider =
 class SettingsNotifier extends StateNotifier<SettingsState> {
   final SettingsRepository _repository;
 
+  /// Set as soon as the user picks a region, so a still-running [init] cannot
+  /// overwrite that choice with the value it read earlier.
+  bool _countryExplicit = false;
+
   SettingsNotifier(this._repository)
       : super(SettingsState(selectedLanguage: _repository.getInitialLanguage())) {
     init();
@@ -31,7 +36,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
 
   Future<void> init() async {
     try {
-      final country = await _repository.getSavedCountry();
+      final country = await _repository.getSavedCountryOrNull();
       final language = await _repository.getSavedLanguage();
       final manualResetHour = await _repository.getDayResetHour();
       final showRestTime = await _repository.getShowRestTime();
@@ -62,10 +67,16 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
       final classicUiScale = await _repository.getClassicUiScale();
 
       if (!mounted) return;
+      // If the user already picked a region while init was awaiting, keep it.
+      final keepExplicit = _countryExplicit;
+      final effectiveCountry =
+          keepExplicit ? state.selectedCountry : (country ?? state.selectedCountry);
       state = state.copyWith(
-        selectedCountry: country,
+        selectedCountry: effectiveCountry,
         selectedLanguage: language,
-        dayResetHour: StudyDayHelper.resetHourFor(country, manualResetHour),
+        dayResetHour: keepExplicit
+            ? state.dayResetHour
+            : StudyDayHelper.resetHourFor(effectiveCountry, manualResetHour),
         showRestTime: showRestTime,
         wakeNotifications: wakeNotifications,
         soundEffects: soundEffects,
@@ -129,6 +140,40 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   }
 
   Future<void> selectCountry(CountryModel country) async {
+    // A manual pick always wins, including over a late-finishing init().
+    _countryExplicit = true;
+    final manualResetHour = await _repository.getDayResetHour();
+    // Await the disk write before touching the UI: if the app is restarted
+    // right after this dialog closes, the choice is already persisted.
+    await _repository.saveCountry(country);
+    if (!mounted) return;
+    state = state.copyWith(
+      selectedCountry: country,
+      dayResetHour: StudyDayHelper.resetHourFor(country, manualResetHour),
+    );
+    await loadCategories(countryId: country.id);
+  }
+
+  /// Adopts the country stored on the account profile when the user has never
+  /// chosen a region on this device. The saved preference (or an explicit
+  /// pick) always wins, so this never undoes a manual change.
+  Future<void> adoptProfileCountry(UserModel user) async {
+    if (_countryExplicit || !user.hasCountry) return;
+    if (await _repository.hasSavedCountry()) return;
+    if (!mounted || _countryExplicit) return;
+
+    final known = _fallbackCountryFor(user);
+    final timezone = user.countryTimezone.isNotEmpty
+        ? user.countryTimezone
+        : (known?.timezone ?? SettingsRepository.defaultCountry.timezone);
+    final country = CountryModel(
+      id: user.countryId,
+      name: user.countryName.isNotEmpty ? user.countryName : user.countryCode,
+      code: user.countryCode,
+      timezone: timezone,
+      continent: known?.continent ?? '',
+      gmtOffset: user.countryGmtOffset,
+    );
     final manualResetHour = await _repository.getDayResetHour();
     await _repository.saveCountry(country);
     if (!mounted) return;
@@ -137,6 +182,17 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
       dayResetHour: StudyDayHelper.resetHourFor(country, manualResetHour),
     );
     await loadCategories(countryId: country.id);
+  }
+
+  /// Known fallback entry for the account country, matched by id then code.
+  CountryModel? _fallbackCountryFor(UserModel user) {
+    for (final country in SettingsRepository.defaultFallbackCountries) {
+      if (country.id == user.countryId) return country;
+    }
+    for (final country in SettingsRepository.defaultFallbackCountries) {
+      if (country.code == user.countryCode) return country;
+    }
+    return null;
   }
 
   Future<void> selectLanguage(String languageCode) async {

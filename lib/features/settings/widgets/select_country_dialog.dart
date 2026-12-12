@@ -148,17 +148,25 @@ class _SelectCountryDialogState extends ConsumerState<SelectCountryDialog> {
           ),
           ElevatedButton(
             onPressed: () async {
-              Navigator.of(ctx).pop();
-              Navigator.of(context).pop();
-              await ref.read(settingsNotifierProvider.notifier).selectCountry(country);
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('${t.tr("region", fallback: "Região")} ${country.formattedName} ${t.tr("success", fallback: "alterada com sucesso!")} 🌍'),
-                    backgroundColor: context.appPrimary,
-                  ),
-                );
-              }
+              // Capture the messenger before popping: the dialog context is
+              // gone afterwards, and using it then throws.
+              final messenger = ScaffoldMessenger.of(context);
+              final navigator = Navigator.of(context);
+              final primary = context.appPrimary;
+              // Persist first, then close; a restart right after the dialog
+              // still reopens with the chosen region.
+              await ref
+                  .read(settingsNotifierProvider.notifier)
+                  .selectCountry(country);
+              if (!navigator.mounted) return;
+              navigator.pop(); // confirm dialog
+              navigator.pop(); // country list
+              messenger.showSnackBar(
+                SnackBar(
+                  content: Text('${t.tr("region", fallback: "Região")} ${country.formattedName} ${t.tr("success", fallback: "alterada com sucesso!")} 🌍'),
+                  backgroundColor: primary,
+                ),
+              );
             },
             style: ElevatedButton.styleFrom(backgroundColor: context.appPrimary),
             child: Text(t.tr('confirm', fallback: 'Confirmar'), style: TextStyle(color: Theme.of(context).colorScheme.onPrimary)),

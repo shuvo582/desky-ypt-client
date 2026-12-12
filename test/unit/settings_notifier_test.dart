@@ -1,6 +1,7 @@
 ﻿import 'package:flutter_test/flutter_test.dart';
 import 'package:desky/data/models/country_model.dart';
 import 'package:desky/data/models/category_model.dart';
+import 'package:desky/data/models/user_model.dart';
 import 'package:desky/data/repositories/settings_repository.dart';
 import 'package:desky/features/settings/settings_notifier.dart';
 
@@ -18,9 +19,17 @@ class MockSettingsRepository extends SettingsRepository {
   bool savedWakeNotifications = true;
   bool savedSoundEffects = true;
   List<String> savedBlockedUsers = [];
+  bool savedCountryExists = false;
 
   @override
   Future<CountryModel> getSavedCountry() async => savedCountry;
+
+  @override
+  Future<CountryModel?> getSavedCountryOrNull() async =>
+      savedCountryExists ? savedCountry : null;
+
+  @override
+  Future<bool> hasSavedCountry() async => savedCountryExists;
 
   @override
   Future<String> getSavedLanguage() async => savedLanguage;
@@ -41,7 +50,10 @@ class MockSettingsRepository extends SettingsRepository {
   Future<List<String>> getBlockedUsers() async => savedBlockedUsers;
 
   @override
-  Future<void> saveCountry(CountryModel country) async => savedCountry = country;
+  Future<void> saveCountry(CountryModel country) async {
+    savedCountry = country;
+    savedCountryExists = true;
+  }
 
   @override
   Future<void> saveLanguage(String languageCode) async => savedLanguage = languageCode;
@@ -114,6 +126,69 @@ void main() {
 
       expect(notifier.state.selectedLanguage, equals('en'));
       expect(mockRepo.savedLanguage, equals('en'));
+    });
+
+    test('adoptProfileCountry uses the account country when nothing was saved',
+        () async {
+      final notifier = SettingsNotifier(mockRepo);
+      const user = UserModel(
+        id: 1,
+        name: 'x',
+        email: '',
+        jwtToken: 't',
+        countryId: 47,
+        countryName: 'BANGLADESH',
+        countryCode: 'BD',
+        countryTimezone: 'Asia/Dhaka',
+        countryGmtOffset: 6,
+      );
+
+      await notifier.adoptProfileCountry(user);
+
+      expect(notifier.state.selectedCountry.id, 47);
+      expect(notifier.state.selectedCountry.code, 'BD');
+      expect(notifier.state.selectedCountry.timezone, 'Asia/Dhaka');
+      expect(mockRepo.savedCountry.id, 47);
+      expect(mockRepo.savedCountryExists, isTrue);
+    });
+
+    test('adoptProfileCountry falls back to the known timezone', () async {
+      final notifier = SettingsNotifier(mockRepo);
+      const user = UserModel(
+        id: 1,
+        name: 'x',
+        email: '',
+        jwtToken: 't',
+        countryId: 47,
+        countryName: 'BANGLADESH',
+        countryCode: 'BD',
+      );
+
+      await notifier.adoptProfileCountry(user);
+
+      expect(notifier.state.selectedCountry.timezone, 'Asia/Dhaka');
+      expect(notifier.state.selectedCountry.continent, 'Asia');
+    });
+
+    test('adoptProfileCountry never overrides a saved choice', () async {
+      mockRepo.savedCountryExists = true;
+      final notifier = SettingsNotifier(mockRepo);
+      const user = UserModel(
+        id: 1,
+        name: 'x',
+        email: '',
+        jwtToken: 't',
+        countryId: 47,
+        countryName: 'BANGLADESH',
+        countryCode: 'BD',
+        countryTimezone: 'Asia/Dhaka',
+        countryGmtOffset: 6,
+      );
+
+      await notifier.adoptProfileCountry(user);
+
+      expect(notifier.state.selectedCountry.code, 'BR');
+      expect(mockRepo.savedCountry.code, 'BR');
     });
 
     test('setDayResetHour, toggle preferences and block users', () async {

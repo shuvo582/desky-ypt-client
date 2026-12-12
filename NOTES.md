@@ -55,12 +55,37 @@
   page number to a `ValueNotifier`, so `onPageChanged` no longer rebuilds the
   `SfPdfViewer` (was reloading the document and making scrolling crawl).
 
+### Region shows Brazil (this fork)
+- Root cause: `selected_country_id` was never saved, and `defaultCountry` was
+  hardcoded BR while the profile carries `coid/cott/cod/cotz/g`.
+- `lib/data/models/user_model.dart`: parses and round-trips profile country.
+- `lib/data/repositories/settings_repository.dart`:
+  `getSavedCountryOrNull()`/`hasSavedCountry()`; Bangladesh (id 47) added to
+  `defaultFallbackCountries`.
+- `lib/features/settings/settings_notifier.dart`: `init()` no longer overwrites
+  an explicit pick; `selectCountry()` persists before UI; new
+  `adoptProfileCountry()`.
+- `lib/main.dart`: authenticated listener adopts the profile country when no
+  local choice exists.
+- `lib/features/settings/widgets/select_country_dialog.dart`: captures
+  navigator/messenger, awaits save, then closes (no dead-context SnackBar).
+- `lib/data/repositories/auth_repository.dart`: sign-in, sign-up and
+  `tryRestoreSession` merge `coid/cott/cod/cotz/g` from the splash payload
+  into the user and cached profile, so adoption has data after login.
+- `adoptProfileCountry` resolves a missing timezone from
+  `defaultFallbackCountries` (id, then code) before the BR default.
+- unit tests: `test/data/auth_repository_test.dart` (splash country merge +
+  cached profile), `test/unit/settings_notifier_test.dart` (adopt + timezone
+  fallback), `test/unit/settings_repository_test.dart`.
+
 ### Key files
 - `lib/features/timer/timer_notifier.dart` — timer/reconcile logic.
 - `lib/features/timer/timer_screen.dart` — timer UI + backgrounds.
+- `lib/features/settings/settings_notifier.dart` — region persistence.
 - `lib/shared/widgets/sidebar_nav.dart`, `lib/main.dart` — shell/lifecycle.
 
 ### Next
-- Verify CI green for 1.2.2 merge + flashcard/PDF fixes; launch the .deb and
-  smoke-test Flashcards (create deck/card, review) and PDF scroll. Upstream
-  RUNPATH/note fixes still candidates.
+- CI `linux-compat.yml` green on push; install the .deb and confirm
+  Profile > Region shows Bangladesh on launch, a manual change survives
+  restart, and no window close/reopen occurs. If it still restarts, capture
+  `/var/crash` and `crash.log`.

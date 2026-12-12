@@ -10,6 +10,12 @@ Add new entries below the appropriate heading.
 
 ## Fixed
 
+- Region now comes from the account profile instead of a hardcoded Brazil
+  default, and a manual region change is persisted before the dialog closes,
+  so it survives a restart. Bangladesh is available offline and a late
+  settings load can no longer undo a pick. The country is read from the
+  splash/auth payload on sign-in, sign-up and session restore, so the first
+  launch after login already shows the account region.
 - Timer reconciliation now reads the account-wide session from
   `/user/v2/reload/info` (`p.is` / `p.st` / `p.sp`) and polls every 5 s while
   running, so a stop made on the phone stops the desktop timer even when

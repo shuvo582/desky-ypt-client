@@ -1,3 +1,4 @@
+#AGENTS.MD
 # Rules (Desky Flutter Fork)
 
 - NEVER compile locally (weak CPU). No `flutter build`, `flutter run`, or `flutter test`. Builds run only in GitHub Actions.
@@ -6,7 +7,7 @@
 - Minimal, literal edits. No refactors, renames, reformatting, or unrelated files.
 - Match existing code style (Dart 3.x, Riverpod, standard Flutter patterns).
 - No new dependencies. Keep the binary small and fast.
-- After each task, update `NOTES.md` (max 40 lines): files touched, key functions with file paths, done, next.
+- After each task, update `NOTES.md` (max 100 lines): files touched, key functions with file paths, done, next.
 - Reply format: changed files, one line each. No long explanations.
 - Commit small with clear messages.
 

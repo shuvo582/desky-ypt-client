@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -89,7 +91,14 @@ void main() {
                 Response(
                   requestOptions: options,
                   statusCode: 200,
-                  data: {'s': true},
+                  data: {
+                    's': true,
+                    'coid': 47,
+                    'cott': 'BANGLADESH',
+                    'cod': 'BD',
+                    'cotz': 'Asia/Dhaka',
+                    'g': 6,
+                  },
                 ),
               );
             }
@@ -114,6 +123,28 @@ void main() {
 
       final storedToken = await mockStorage.read(key: 'jwt_token');
       expect(storedToken, equals('fake_jwt_token_123'));
+    });
+
+    test('signInWithEmail merges the profile country from splash-login',
+        () async {
+      final user = await repository.signInWithEmail(
+        email: 'test@example.com',
+        password: 'password123',
+      );
+
+      expect(user.countryId, equals(47));
+      expect(user.countryName, equals('BANGLADESH'));
+      expect(user.countryCode, equals('BD'));
+      expect(user.countryTimezone, equals('Asia/Dhaka'));
+      expect(user.countryGmtOffset, equals(6.0));
+
+      final prefs = await SharedPreferences.getInstance();
+      final cached = jsonDecode(
+        prefs.getString(AuthRepository.keyCachedUser)!,
+      ) as Map<String, dynamic>;
+      expect(cached['coid'], equals(47));
+      expect(cached['cod'], equals('BD'));
+      expect(cached['cotz'], equals('Asia/Dhaka'));
     });
 
     test('signInWithEmail handles error code 112 (wrong password)', () async {

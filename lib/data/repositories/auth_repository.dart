@@ -143,6 +143,9 @@ class AuthRepository {
         if (splashData['scs'] != null) data['scs'] = splashData['scs'];
         if (splashData['fl'] != null) data['fl'] = splashData['fl'];
         if (splashData['sd'] != null) data['sd'] = splashData['sd'];
+        for (final key in const ['coid', 'cott', 'cod', 'cotz', 'g']) {
+          if (splashData[key] != null) data[key] = splashData[key];
+        }
         if (splashData['p'] is Map) {
           final p = splashData['p'] as Map;
           if (p['sd'] != null) data['sd'] = p['sd'];
@@ -398,6 +401,9 @@ class AuthRepository {
         if (splashData['scs'] != null) data['scs'] = splashData['scs'];
         if (splashData['fl'] != null) data['fl'] = splashData['fl'];
         if (splashData['sd'] != null) data['sd'] = splashData['sd'];
+        for (final key in const ['coid', 'cott', 'cod', 'cotz', 'g']) {
+          if (splashData[key] != null) data[key] = splashData[key];
+        }
         if (splashData['p'] is Map) {
           final p = splashData['p'] as Map;
           if (p['n'] != null && (data['n'] == null || (data['n'] as String).trim().isEmpty)) {
@@ -856,12 +862,28 @@ class AuthRepository {
         }
 
         if (user != null) {
+          final splashCountryId = safeInt(splashData['coid']);
+          final splashCountryName = safeString(splashData['cott']);
+          final splashCountryCode = safeString(splashData['cod']);
+          final splashCountryTimezone = safeString(splashData['cotz']);
           user = user.copyWith(
             userGroups: groups ?? user.userGroups,
             statusMessage: splashData['stm']?.toString() ?? user.statusMessage,
             studiconId: resolvedStudiconId,
             flamesBalance: (splashData['fl'] as int?) ?? user.flamesBalance,
             ownedStudiconIds: resolvedOwnedIds ?? user.ownedStudiconIds,
+            countryId: splashCountryId > 0 ? splashCountryId : user.countryId,
+            countryName: splashCountryName.isNotEmpty
+                ? splashCountryName
+                : user.countryName,
+            countryCode: splashCountryCode.isNotEmpty
+                ? splashCountryCode
+                : user.countryCode,
+            countryTimezone: splashCountryTimezone.isNotEmpty
+                ? splashCountryTimezone
+                : user.countryTimezone,
+            countryGmtOffset:
+                (splashData['g'] as num?)?.toDouble() ?? user.countryGmtOffset,
           );
         } else {
           user = UserModel.fromJson(splashData, token);

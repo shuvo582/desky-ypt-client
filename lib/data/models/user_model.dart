@@ -15,6 +15,14 @@ class UserModel {
   final int flamesBalance;
   final List<int> ownedStudiconIds;
 
+  /// Country the account was registered in (YPT profile `coid`/`cott`/...).
+  /// Zero/empty when the server did not send it.
+  final int countryId;
+  final String countryName;
+  final String countryCode;
+  final String countryTimezone;
+  final double? countryGmtOffset;
+
   const UserModel({
     required this.id,
     required this.name,
@@ -28,7 +36,15 @@ class UserModel {
     this.userGroups = const [],
     this.flamesBalance = 100,
     this.ownedStudiconIds = const [],
+    this.countryId = 0,
+    this.countryName = '',
+    this.countryCode = '',
+    this.countryTimezone = '',
+    this.countryGmtOffset,
   });
+
+  /// True when the profile carried a usable country.
+  bool get hasCountry => countryId > 0 && countryCode.isNotEmpty;
 
   String get nickname => name;
   int get avatarStudiconId => studiconId;
@@ -105,6 +121,11 @@ class UserModel {
       userGroups: groups,
       flamesBalance: safeInt(json['fl'] ?? json['flames'] ?? json['flameBalance'], 100),
       ownedStudiconIds: ownedStudicons,
+      countryId: safeInt(json['coid'] ?? json['countryId']),
+      countryName: safeString(json['cott'] ?? json['countryName']),
+      countryCode: safeString(json['cod'] ?? json['countryCode']),
+      countryTimezone: safeString(json['cotz'] ?? json['countryTimezone']),
+      countryGmtOffset: (json['g'] as num?)?.toDouble(),
     );
   }
 
@@ -122,6 +143,11 @@ class UserModel {
       'fl': flamesBalance,
       'gs': userGroups.map((g) => g.toJson()).toList(),
       'scs': ownedStudiconIds,
+      if (countryId > 0) 'coid': countryId,
+      if (countryName.isNotEmpty) 'cott': countryName,
+      if (countryCode.isNotEmpty) 'cod': countryCode,
+      if (countryTimezone.isNotEmpty) 'cotz': countryTimezone,
+      if (countryGmtOffset != null) 'g': countryGmtOffset,
     };
   }
 
@@ -138,6 +164,11 @@ class UserModel {
     List<GroupModel>? userGroups,
     int? flamesBalance,
     List<int>? ownedStudiconIds,
+    int? countryId,
+    String? countryName,
+    String? countryCode,
+    String? countryTimezone,
+    double? countryGmtOffset,
   }) {
     return UserModel(
       id: id ?? this.id,
@@ -152,6 +183,11 @@ class UserModel {
       userGroups: userGroups ?? this.userGroups,
       flamesBalance: flamesBalance ?? this.flamesBalance,
       ownedStudiconIds: ownedStudiconIds ?? this.ownedStudiconIds,
+      countryId: countryId ?? this.countryId,
+      countryName: countryName ?? this.countryName,
+      countryCode: countryCode ?? this.countryCode,
+      countryTimezone: countryTimezone ?? this.countryTimezone,
+      countryGmtOffset: countryGmtOffset ?? this.countryGmtOffset,
     );
   }
 }

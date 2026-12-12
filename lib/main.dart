@@ -475,6 +475,16 @@ class _DeskyAppState extends ConsumerState<DeskyApp>
           notifier.loadSubjects();
           notifier.reconcileWithServer();
         } catch (_) {}
+        // No local region choice yet: use the country stored on the account
+        // profile instead of the hardcoded Brazilian default.
+        final user = next.user;
+        if (user != null) {
+          try {
+            ref
+                .read(settingsNotifierProvider.notifier)
+                .adoptProfileCountry(user);
+          } catch (_) {}
+        }
         WidgetsBinding.instance.addPostFrameCallback((_) => _flushPendingPdf());
       }
     });
