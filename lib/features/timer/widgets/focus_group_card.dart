@@ -83,7 +83,7 @@ class _FocusGroupCardState extends ConsumerState<FocusGroupCard> {
           .fetchMembers(group.id,
               countryId: settingsCountry > 0
                   ? settingsCountry
-                  : ApiConstants.n);
+                  : ApiConstants.defaultCountryId);
       if (!mounted) return;
       setState(() => _members = _sorted(members));
     } catch (_) {
