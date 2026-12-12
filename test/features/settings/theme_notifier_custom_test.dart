@@ -83,7 +83,7 @@ void main() {
     await notifier.ready;
 
     expect(notifier.isSystemMode, isFalse);
-    expect(notifier.state.id, 'amoled_lilac');
+    expect(notifier.state.id, 'ypt_classic');
     expect(prefs.getString(SettingsRepository.keyThemePreset), ghostId);
   });
 

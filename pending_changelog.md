@@ -8,6 +8,16 @@ Add new entries below the appropriate heading.
 
 ## Added
 
+## Added
+
+- While a session is running (or paused), the timer screen now shows the
+  phone app's live group card: joined group name, how many members are
+  studying, and each member's today time in a grid. Tapping it opens the
+  full group screen. Hidden entirely when you have no joined group.
+- New default "YPT Classic" theme matching the phone app's colors
+  (#121212 background, #1C1C1C panels, #FF6A1F orange accents) — available in
+  Settings > Appearance; previously chosen themes are kept.
+
 ## Fixed
 
 - Region now comes from the account profile instead of a hardcoded Brazil

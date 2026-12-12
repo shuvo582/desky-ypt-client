@@ -78,14 +78,33 @@
   cached profile), `test/unit/settings_notifier_test.dart` (adopt + timezone
   fallback), `test/unit/settings_repository_test.dart`.
 
+### YPT Classic theme (this fork)
+- `lib/core/theme/theme_palette.dart`: new `yptClassic` preset (bg #121212,
+  surface #1C1C1C, orange #FF6A1F, YPT heatmap ramp); first in `presets` and
+  the `fromId`/extension fallback default, so the app boots with the phone
+  app's look. Colors taken from `Original-phone-app-screenshots/` mockups;
+  the APK (`resources.arsc`) holds no app color values (pure Flutter).
+- `lib/features/settings/theme_notifier.dart`: `_darkThemeId` default is now
+  `ypt_classic`. Users who picked a theme explicitly keep it.
+- `lib/core/utils/color_utils.dart`: missing-subject-color fallback is now the
+  YPT orange instead of lilac.
+- tests updated: `theme_palette_test.dart`, `theme_notifier_custom_test.dart`,
+  `theme_propagation_complete_test.dart` (10 presets, ypt_classic default).
+
 ### Key files
 - `lib/features/timer/timer_notifier.dart` — timer/reconcile logic.
 - `lib/features/timer/timer_screen.dart` — timer UI + backgrounds.
 - `lib/features/settings/settings_notifier.dart` — region persistence.
+- `lib/features/timer/widgets/focus_group_card.dart` — phone-style live
+  group card on the timer screen (session active + joined group): polls
+  members every 10 s, studying-first sort, tap opens GroupDetailScreen.
 - `lib/shared/widgets/sidebar_nav.dart`, `lib/main.dart` — shell/lifecycle.
 
+### Verified on Linux .deb (2026-12-12)
+- CI artifact installed/launched; Profile > Region = Bangladesh (BD),
+  Timezone Asia/Dhaka (GMT+6); a manual change prompts the account password.
+
 ### Next
-- CI `linux-compat.yml` green on push; install the .deb and confirm
-  Profile > Region shows Bangladesh on launch, a manual change survives
-  restart, and no window close/reopen occurs. If it still restarts, capture
-  `/var/crash` and `crash.log`.
+- Confirm a password-confirmed region change survives an app restart.
+- CI: watch the FocusGroupCard widget test and theme tests (ypt_classic
+  default, 10 presets) — no local compile allowed on this machine.

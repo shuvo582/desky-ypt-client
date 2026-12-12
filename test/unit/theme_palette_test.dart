@@ -11,14 +11,15 @@ import 'package:desky/features/settings/widgets/theme_selection_dialog.dart';
 
 void main() {
   group('DeskyThemePalette Model & Presets Tests', () {
-    test('all 9 curated presets are defined with unique ids', () {
-      expect(DeskyThemePalette.presets.length, equals(9));
+    test('all 10 curated presets are defined with unique ids', () {
+      expect(DeskyThemePalette.presets.length, equals(10));
 
       final ids = DeskyThemePalette.presets.map((p) => p.id).toSet();
-      expect(ids.length, equals(9));
+      expect(ids.length, equals(10));
       expect(
           ids,
           containsAll([
+            'ypt_classic',
             'amoled_lilac',
             'midnight_navy',
             'cyberpunk',
@@ -31,7 +32,7 @@ void main() {
           ]));
     });
 
-    test('fromId returns correct preset or defaults to amoled_lilac', () {
+    test('fromId returns correct preset or defaults to ypt_classic', () {
       expect(DeskyThemePalette.fromId('midnight_navy').id,
           equals('midnight_navy'));
       expect(DeskyThemePalette.fromId('cyberpunk').id, equals('cyberpunk'));
@@ -45,8 +46,8 @@ void main() {
           DeskyThemePalette.fromId('nordic_frost').id, equals('nordic_frost'));
       expect(
           DeskyThemePalette.fromId('amoled_lilac').id, equals('amoled_lilac'));
-      expect(DeskyThemePalette.fromId('unknown_id').id, equals('amoled_lilac'));
-      expect(DeskyThemePalette.fromId(null).id, equals('amoled_lilac'));
+      expect(DeskyThemePalette.fromId('unknown_id').id, equals('ypt_classic'));
+      expect(DeskyThemePalette.fromId(null).id, equals('ypt_classic'));
     });
 
     test('buildTheme configures ThemeData and ThemeExtension accurately', () {
@@ -84,7 +85,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(notifier.isSystemMode, isTrue);
-      expect(notifier.state.id, 'amoled_lilac');
+      expect(notifier.state.id, 'ypt_classic');
       expect(prefs.getString(SettingsRepository.keyThemePreset), isNull);
 
       tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;

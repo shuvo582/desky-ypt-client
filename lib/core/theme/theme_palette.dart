@@ -73,6 +73,30 @@ class DeskyThemePalette {
 
   bool get isLight => brightness == Brightness.light;
 
+  // 0. YPT Classic (the phone app look: #121212 bg, #1C1C1C panels, #FF6A1F orange)
+  static const DeskyThemePalette yptClassic = DeskyThemePalette(
+    id: 'ypt_classic',
+    nameKey: 'theme_ypt_classic',
+    background: Color(0xFF121212),
+    surface: Color(0xFF1C1C1C),
+    surfaceLight: Color(0xFF242424),
+    card: Color(0xFF1C1C1C),
+    border: Color(0xFF262626),
+    primary: Color(0xFFFF6A1F),
+    primaryDark: Color(0xFFC2410C),
+    primaryLight: Color(0xFFFFB088),
+    accent: Color(0xFFFF8A50),
+    accentDark: Color(0xFFD2571A),
+    outline: Color(0xFF3A3A3A),
+    textPrimary: Color(0xFFF0F0F0),
+    textSecondary: Color(0xFFA9A9A9),
+    textMuted: Color(0xFF8A8A8A),
+    heatmapL1: Color(0xFF2B1705),
+    heatmapL2: Color(0xFF7C3A0D),
+    heatmapL3: Color(0xFFC2571A),
+    heatmapL4: Color(0xFFFF6A1F),
+  );
+
   // 1. AMOLED Lilac (Default Brand Theme)
   static const DeskyThemePalette amoledLilac = DeskyThemePalette(
     id: 'amoled_lilac',
@@ -287,6 +311,7 @@ class DeskyThemePalette {
   );
 
   static const List<DeskyThemePalette> presets = [
+    yptClassic,
     amoledLilac,
     midnightNavy,
     cyberpunk,
@@ -299,10 +324,10 @@ class DeskyThemePalette {
   ];
 
   static DeskyThemePalette fromId(String? id) {
-    if (id == null) return amoledLilac;
+    if (id == null) return yptClassic;
     return presets.firstWhere(
       (p) => p.id == id,
-      orElse: () => amoledLilac,
+      orElse: () => yptClassic,
     );
   }
 }
@@ -329,7 +354,7 @@ class DeskyThemeExtension extends ThemeExtension<DeskyThemeExtension> {
 extension DeskyThemeContext on BuildContext {
   DeskyThemePalette get palette =>
       Theme.of(this).extension<DeskyThemeExtension>()?.palette ??
-      DeskyThemePalette.amoledLilac;
+      DeskyThemePalette.yptClassic;
 
   Color get appBackground => palette.background;
   Color get appSurface => palette.surface;

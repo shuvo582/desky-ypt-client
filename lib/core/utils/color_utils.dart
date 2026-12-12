@@ -61,7 +61,7 @@ class ColorUtils {
   ];
 
   static Color fromArgbInt(int argb) {
-    if (argb == 0) return const Color(0xFFA78BFA);
+    if (argb == 0) return const Color(0xFFFF6A1F);
     return Color(argb).withValues(alpha: 1.0);
   }
 

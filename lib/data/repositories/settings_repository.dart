@@ -558,7 +558,7 @@ class SettingsRepository {
 
   Future<String> getDarkThemePresetId() async {
     final prefs = _prefs ?? await SharedPreferences.getInstance();
-    return prefs.getString(keyDarkThemePreset) ?? 'amoled_lilac';
+    return prefs.getString(keyDarkThemePreset) ?? 'ypt_classic';
   }
 
   Future<String> getLightThemePresetId() async {

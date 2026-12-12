@@ -301,6 +301,7 @@ class AppTranslation {
     'theme_sunset_amber': ['theme_sunset_amber'],
     'theme_sakura_pastel': ['theme_sakura_pastel'],
     'theme_nordic_frost': ['theme_nordic_frost'],
+    'theme_ypt_classic': ['theme_ypt_classic', 'YPT Classic'],
     'theme_active_badge': ['theme_active_badge'],
     'today_total': ['today_total', 'today_total_study_time', 'today_study_time'],
     'weekly_total': ['weekly_total', 'unit_this_week'],
@@ -322,6 +323,7 @@ class AppTranslation {
     'sunset_amber': ['sunset_amber', 'theme_sunset_amber'],
     'sakura_pastel': ['sakura_pastel', 'theme_sakura_pastel'],
     'nordic_frost': ['nordic_frost', 'theme_nordic_frost'],
+    'ypt_classic': ['ypt_classic', 'theme_ypt_classic'],
   };
 
   static const Map<String, Map<String, String>> _coreFallbackTranslations = {    'stats_no_comparison': {'pt': "Sem dados nos períodos comparados."},

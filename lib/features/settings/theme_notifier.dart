@@ -30,7 +30,7 @@ class ThemeNotifier extends StateNotifier<DeskyThemePalette> {
   final SettingsRepository _repository;
   bool _userExplicitlySet = false;
   bool _systemMode = false;
-  String _darkThemeId = 'amoled_lilac';
+  String _darkThemeId = 'ypt_classic';
   String _lightThemeId = 'daylight_lilac';
   final Completer<void> _ready = Completer<void>();
 

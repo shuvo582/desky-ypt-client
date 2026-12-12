@@ -11,6 +11,7 @@ import '../../core/theme/timer_appearance.dart';
 import '../../core/localization/app_translation.dart';
 import 'timer_notifier.dart';
 import 'widgets/timer_display.dart';
+import 'widgets/focus_group_card.dart';
 import 'widgets/subject_management_dialog.dart';
 import 'widgets/pomodoro_config_dialog.dart';
 import 'widgets/manual_study_log_dialog.dart';
@@ -429,11 +430,18 @@ class TimerScreen extends ConsumerWidget {
             ],
 
             // Center Timer Area
+            //
+            // The live group card floats at the bottom of this area (like the
+            // phone app's "focus in progress" screen) via the Stack; the
+            // centred timer keeps its exact position because the card is
+            // positioned, not laid out above or below it.
             Expanded(
-              child: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
+              child: Stack(
+                children: [
+                  Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
                     Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -589,6 +597,13 @@ class TimerScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
+                  ),
+                  // Live group card (phone app's "focus in progress" screen):
+                  // only while a session exists, only with a joined group.
+                  FocusGroupCard(
+                    sessionActive: timerState.isRunning || timerState.isPaused,
+                  ),
+                ],
               ),
             ),
           ],

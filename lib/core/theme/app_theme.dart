@@ -6,7 +6,7 @@ import 'resolved_theme_fonts.dart';
 class AppTheme {
   AppTheme._();
 
-  static ThemeData get darkTheme => buildTheme(DeskyThemePalette.amoledLilac);
+  static ThemeData get darkTheme => buildTheme(DeskyThemePalette.yptClassic);
 
   /// [typography] so e passado com um tema customizado ativo: aplica as
   /// familias body/display carregadas de pacotes .dky. Sem ele (preset ou
