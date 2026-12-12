@@ -8,6 +8,14 @@ Add new entries below the appropriate heading.
 
 ## Added
 
+## Fixed
+
+- Notification bell polling no longer overlaps: a tick that arrives while a
+  previous unread fetch is still pending is skipped, and only an explicit
+  refresh (closing the panel) is coalesced into one trailing fetch. A late
+  response after dispose no longer calls `setState`. (Merged upstream
+  `fix/issue5-group-nudge-audit`.)
+
 ## Added
 
 - New default "YPT Classic" theme matching the phone app's colors

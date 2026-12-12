@@ -1,5 +1,20 @@
 # NOTES
 
+## Release 1.3.0 (fork) — 2026-12-12
+- Version bumped to `1.3.0+23` (pubspec.yaml, app_constants.dart,
+  windows/installer/desky_setup.iss, msix_version). Fork is now ahead of
+  upstream `v1.2.3`, so the in-app "update available" prompt (which reads
+  `huneyoliv/desky` releases) no longer fires.
+- WARNING: the in-app update button downloads the OFFICIAL `huneyoliv/desky`
+  .deb and installing it WIPES all fork features. Updater target intentionally
+  left as `huneyoliv/desky`; install only the fork CI artifact
+  (`desky-linux-compat`), never the in-app button.
+- Merged `upstream/fix/issue5-group-nudge-audit` (notification-bell polling
+  hardening: no overlap, coalesced trailing refresh, mounted-guarded) + audit docs.
+- Removed two tracked build artifacts that blocked the push (>100 MB):
+  `YPT+-+Study+Timer+&+Tracker_810.1.30_APKPure.xapk` and
+  `desky-linux-compat.zip`; added `*.zip`/`*.xapk` to `.gitignore`.
+
 ## Branch: feat/linux-lowend-compat (low-end CPU compat)
 
 ### Build & test loop (no local builds — AGENTS rule)
