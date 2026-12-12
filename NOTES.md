@@ -95,9 +95,6 @@
 - `lib/features/timer/timer_notifier.dart` — timer/reconcile logic.
 - `lib/features/timer/timer_screen.dart` — timer UI + backgrounds.
 - `lib/features/settings/settings_notifier.dart` — region persistence.
-- `lib/features/timer/widgets/focus_group_card.dart` — phone-style live
-  group card on the timer screen (session active + joined group): polls
-  members every 10 s, studying-first sort, tap opens GroupDetailScreen.
 - `lib/shared/widgets/sidebar_nav.dart`, `lib/main.dart` — shell/lifecycle.
 
 ### Verified on Linux .deb (2026-12-12)
@@ -106,5 +103,5 @@
 
 ### Next
 - Confirm a password-confirmed region change survives an app restart.
-- CI: watch the FocusGroupCard widget test and theme tests (ypt_classic
-  default, 10 presets) — no local compile allowed on this machine.
+- CI: theme tests (ypt_classic default, 10 presets) — no local compile on
+  this machine.
