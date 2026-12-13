@@ -106,6 +106,19 @@
 - tests updated: `theme_palette_test.dart`, `theme_notifier_custom_test.dart`,
   `theme_propagation_complete_test.dart` (10 presets, ypt_classic default).
 
+### Shutdown stops timer (2026-12-13)
+- Bug: `sudo shutdown -h X` sent SIGTERM, `_handleAppExit` ran but its network
+  `stopStudy()` timed out/failed (network already down) and `exit(0)` killed it
+  before `_sessionStore.clear()` — the persisted snapshot resurrected the
+  running timer on reboot.
+- Fix: `TimerNotifier.stopStudyBeforeExit()` (timer_notifier.dart): local-first
+  — clears snapshot + resets state, enqueues the session into
+  OfflineSyncRepository, then best-effort network stop (3 s); on success the
+  queued offline entry is removed (no double count). main.dart `_handleAppExit`
+  calls it with a 6 s timeout; all exit paths (X, SIGTERM, SIGINT,
+  didRequestAppExit) funnel through it. Crash-restore behavior unchanged.
+- offline_sync_repository.dart: `enqueueSession` now returns the session id.
+
 ### Key files
 - `lib/features/timer/timer_notifier.dart` — timer/reconcile logic.
 - `lib/features/timer/timer_screen.dart` — timer UI + backgrounds.

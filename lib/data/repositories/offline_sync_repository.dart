@@ -43,7 +43,7 @@ class OfflineSyncRepository {
     }
   }
 
-  Future<void> enqueueSession({
+  Future<String> enqueueSession({
     required int subjectId,
     required String subjectTitle,
     required DateTime startAt,
@@ -53,8 +53,9 @@ class OfflineSyncRepository {
     final prefs = await _getPrefs();
     final currentList = await getPendingSessions();
 
+    final id = '${DateTime.now().millisecondsSinceEpoch}_$subjectId';
     final newSession = OfflineSessionModel(
-      id: '${DateTime.now().millisecondsSinceEpoch}_$subjectId',
+      id: id,
       subjectId: subjectId,
       subjectTitle: subjectTitle,
       startAt: startAt,
@@ -66,6 +67,7 @@ class OfflineSyncRepository {
     final updated = [...currentList, newSession];
     final stringList = updated.map((s) => jsonEncode(s.toJson())).toList();
     await prefs.setStringList(_storageKey, stringList);
+    return id;
   }
 
   Future<void> removeSession(String id) async {

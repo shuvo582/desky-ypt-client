@@ -959,6 +959,81 @@ class TimerNotifier extends StateNotifier<TimerState> {
     await _sessionStore.clear();
   }
 
+  /// Stops any active session during app exit (close button, SIGTERM from
+  /// `shutdown`, logout). Network may already be gone when the OS is shutting
+  /// down, so the local state and the persisted snapshot are cleared first and
+  /// the elapsed time is enqueued for offline sync; only then is a best-effort
+  /// network stop attempted, and when it succeeds the offline entry is removed
+  /// so the session is not counted twice.
+  Future<void> stopStudyBeforeExit() async {
+    _ticker?.cancel();
+
+    final now = DateTime.now();
+    final startAt = state.sessionStartAt;
+    final subject = state.currentSubject;
+    int elapsed = state.sessionElapsedMs - state.lastSyncedSessionElapsedMs;
+    if (elapsed <= 0 && startAt != null) {
+      elapsed = now.difference(startAt).inMilliseconds;
+    }
+
+    final hasActiveSession = state.isRunning ||
+        (startAt != null && !state.isPaused) ||
+        elapsed > 0;
+
+    if (hasActiveSession && subject != null && elapsed > 0) {
+      final safeElapsed = elapsed > 0 ? elapsed : 0;
+      final effectiveStart =
+          startAt ?? now.subtract(Duration(milliseconds: safeElapsed));
+      final stopAt = effectiveStart.add(Duration(milliseconds: safeElapsed));
+
+      // Local-first: clear the snapshot so a kill right after this cannot
+      // resurrect the session, and keep the time via the offline queue.
+      _accumulatedSessionMs = 0;
+      _accumulatedRestMs = 0;
+      _segmentStartRemainingMs = 0;
+      state = state.copyWith(
+        isRunning: false,
+        isPaused: false,
+        sessionElapsedMs: 0,
+        lastSyncedSessionElapsedMs: 0,
+        sessionRestMs: 0,
+        sessionStartAt: null,
+        restStartAt: null,
+        pomodoroPhase: PomodoroPhase.focus,
+        pomodoroRemainingMs: state.pomodoroFocusMinutes * 60 * 1000,
+      );
+      await _sessionStore.clear();
+      final offlineId = await _offlineSyncRepository?.enqueueSession(
+        subjectId: subject.id,
+        subjectTitle: subject.title,
+        startAt: effectiveStart,
+        stopAt: stopAt,
+        studyMs: safeElapsed,
+      );
+
+      // Best-effort network stop; on success drop the queued copy.
+      try {
+        final res = await _timerRepository
+            .stopStudy(
+              subjectTitle: subject.title,
+              subjectId: subject.id,
+              startAt: effectiveStart,
+              stopAt: stopAt,
+              studyMs: safeElapsed,
+            )
+            .timeout(const Duration(seconds: 3), onTimeout: () => null);
+        if (res != null && offlineId != null) {
+          await _offlineSyncRepository?.removeSession(offlineId);
+        }
+      } catch (_) {}
+    } else {
+      // Nothing to save; still make sure no snapshot resurrects a session.
+      await _sessionStore.clear();
+    }
+
+    _ensureReconcileTimer();
+  }
+
   Future<void> stopStudy() async {
     _ticker?.cancel();
 

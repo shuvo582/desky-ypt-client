@@ -300,19 +300,14 @@ class _DeskyAppState extends ConsumerState<DeskyApp>
     if (!mounted) return;
     try {
       final timerNotifier = ref.read(timerNotifierProvider.notifier);
-      final timerState = ref.read(timerNotifierProvider);
-      final hasActiveSession = timerState.isRunning ||
-          timerState.isPaused ||
-          timerState.sessionStartAt != null ||
-          (timerState.sessionElapsedMs - timerState.lastSyncedSessionElapsedMs >
-              0);
-
-      if (hasActiveSession) {
-        await timerNotifier.stopStudy().timeout(
-              const Duration(seconds: 4),
-              onTimeout: () => null,
-            );
-      }
+      // stopStudyBeforeExit clears the local snapshot and enqueues the session
+      // for offline sync before touching the network, so a shutdown (network
+      // already gone) still stops the timer instead of resurrecting it on the
+      // next launch.
+      await timerNotifier.stopStudyBeforeExit().timeout(
+            const Duration(seconds: 6),
+            onTimeout: () => null,
+          );
     } catch (_) {}
 
     try {
