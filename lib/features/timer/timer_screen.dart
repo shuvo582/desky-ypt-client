@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/theme/custom_theme_providers.dart';
-import '../../core/theme/theme_palette.dart';
 import '../../core/theme/resolved_theme_fonts.dart';
 import '../../core/theme/theme_spec.dart';
 import '../../core/theme/timer_appearance.dart';
