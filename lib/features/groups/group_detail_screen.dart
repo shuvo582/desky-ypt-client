@@ -197,10 +197,12 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
       final repo = ref.read(groupRepositoryProvider);
       final ranks = await repo.fetchGroupRanks(widget.group.id, period: _selectedGroupRankPeriod);
       if (mounted) {
-        setState(() {
-          _groupRanks = ranks;
-          _isLoadingRanks = false;
-        });
+        // Same guard as _loadMembersSilently: a transient failure returns []
+        // and must not blank out the rankings the user is looking at.
+        if (ranks.isNotEmpty || _groupRanks.isEmpty) {
+          setState(() => _groupRanks = ranks);
+        }
+        setState(() => _isLoadingRanks = false);
       }
     } catch (_) {
       if (mounted) setState(() => _isLoadingRanks = false);
@@ -212,7 +214,12 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
       final repo = ref.read(groupRepositoryProvider);
       final list = await repo.fetchMembers(widget.group.id);
       if (mounted) {
-        setState(() => _members = list);
+        // A failed fetch surfaces as an empty list; overwriting good cached
+        // data with [] made the header flash "0 studying / 00 00" on network
+        // hiccups. Keep the previous members instead.
+        if (list.isNotEmpty || _members.isEmpty) {
+          setState(() => _members = list);
+        }
       }
     } catch (_) {}
   }
