@@ -177,4 +177,10 @@
   `enqueueSession` now returns `Future<String>` (matches offline_sync_
   repository.dart change); removed unused `app_colors.dart` import in
   schedule_close_dialog.dart (flutter analyze failures on run 49080813019).
+- Removed two more unnecessary imports CI flagged (timer_screen theme_palette,
+  schedule_close_dialog dart:ui). Remaining 9 test failures are pre-existing
+  (identical set on run 48969936796, a day before any of this work): theme
+  contrast, country ids, sidebar solid colors, calendar day, subject dialogs.
+- Version bumped 1.3.0+23 -> 1.3.0+24 (pubspec.yaml, app_constants.dart
+  buildNumber) so apt upgrades the rebuilt .deb over the installed +23.
 
