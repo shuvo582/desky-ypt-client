@@ -30,6 +30,7 @@ import 'features/auth/auth_notifier.dart';
 import 'features/settings/settings_notifier.dart';
 import 'features/settings/theme_notifier.dart';
 import 'features/timer/focus_mode_notifier.dart';
+import 'features/timer/schedule_close_notifier.dart';
 import 'features/timer/timer_notifier.dart';
 import 'shared/widgets/app_title_bar.dart';
 import 'shared/widgets/global_theme_background.dart';
@@ -226,6 +227,14 @@ class _DeskyAppState extends ConsumerState<DeskyApp>
     WidgetsBinding.instance.addObserver(this);
     _setupSignalHandlers();
     _startBatteryWatchdog();
+    // Sleep timer (schedule app close): fire the same clean exit path the X
+    // button uses. _handleAppExit is idempotent (_isExiting), so this is safe
+    // even if a shutdown/battery exit already started.
+    try {
+      ref
+          .read(scheduleCloseNotifierProvider.notifier)
+          .setExitCallback(_handleAppExit);
+    } catch (_) {}
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
         await windowManager.show();

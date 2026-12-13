@@ -130,9 +130,18 @@
   /sys/class/power_supply/BAT*; at <=50% Discharging with an active timer,
   clean-exits via `_handleAppExit` (session synced, network still up). No
   battery / AC / Full = no-op. Skips when idle.
-- Shutdown PC button (timer_screen.dart header, Linux only): confirm dialog ->
-  `notifier.stopStudy()` (network alive) -> `pkexec shutdown -h now`
-  (core/system/power_actions.dart, polkit password dialog).
+- Shutdown PC button REMOVED (2026-12-13, user request); power_actions.dart
+  deleted. Replaced by a schedule-close sleep timer (all platforms):
+  schedule_close_notifier.dart (StateNotifier, 1 s ticker, `schedule(Duration)`
+  / `cancel()`, fires main.dart `_handleAppExit` via `setExitCallback` wired
+  in initState — close = timer synced + app exit, PC stays on) +
+  widgets/schedule_close_dialog.dart (15/30/45/60 chips or custom minutes,
+  live countdown, cancel/reschedule). Header icon: nightlight + "Nm" badge
+  while scheduled (timer_screen.dart `_buildScheduleCloseButton`).
+- Offline stop + auto-sync: pressing STOP offline still enqueues (unchanged);
+  NEW: reconcileWithServer (timer_notifier.dart) flushes the offline queue
+  when a poll succeeds while idle, so queued sessions sync as soon as Wi-Fi
+  returns — no manual sync or reboot needed.
 - System watcher (linux/desky-shutdown-watch.sh + .service, CI-packaged):
   systemd service polls /run/systemd/shutdown/scheduled every 5 s; <=60 s
   left -> SIGTERM Desky (clean sync), SIGKILL after 20 s grace. postinst

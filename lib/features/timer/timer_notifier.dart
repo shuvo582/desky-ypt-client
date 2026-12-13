@@ -314,6 +314,20 @@ class TimerNotifier extends StateNotifier<TimerState> {
       );
       if (!mounted) return;
 
+      // The network is clearly back if this read succeeded: flush sessions
+      // queued while offline (e.g. a stop pressed with Wi-Fi down) so they
+      // reach the server without waiting for a manual sync or a reboot.
+      // Only when idle: flushing while a live session runs would double-post.
+      if (!state.isRunning && state.sessionStartAt == null) {
+        try {
+          final hadPending =
+              await _offlineSyncRepository?.getPendingSessions() ?? const [];
+          if (hadPending.isNotEmpty) {
+            await _offlineSyncRepository?.syncAllPending();
+          }
+        } catch (_) {}
+      }
+
       bool? isStudying = _statusIsStudying(status);
       DateTime? serverStart = status?.startAt;
       DateTime? serverStop = status?.stopAt;

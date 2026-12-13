@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/theme/custom_theme_providers.dart';
+import '../../core/theme/theme_palette.dart';
 import '../../core/theme/resolved_theme_fonts.dart';
 import '../../core/theme/theme_spec.dart';
 import '../../core/theme/timer_appearance.dart';
@@ -15,10 +16,11 @@ import 'widgets/subject_management_dialog.dart';
 import 'widgets/pomodoro_config_dialog.dart';
 import 'widgets/manual_study_log_dialog.dart';
 import 'offline_sync_notifier.dart';
+import 'schedule_close_notifier.dart';
+import 'widgets/schedule_close_dialog.dart';
 import 'focus_mode_notifier.dart';
 import 'widgets/timer_video_background.dart';
 import '../settings/settings_notifier.dart';
-import '../../core/system/power_actions.dart';
 class TimerScreen extends ConsumerWidget {
   /// Identifies the top bar in tests, which assert it spans the window so the
   /// bar cannot be centred by its own content.
@@ -206,39 +208,9 @@ class TimerScreen extends ConsumerWidget {
                           onPressed: () => ManualStudyLogDialog.show(context),
                         ),
 
-                        // Shutdown PC (Linux only): syncs the session with the
-                        // network alive, then asks polkit to power off.
-                        if (Platform.isLinux)
-                          IconButton(
-                            tooltip: 'Shutdown PC',
-                            icon: Icon(Icons.power_settings_new_rounded, color: palette.textSecondary),
-                            onPressed: () async {
-                              final confirmed = await showDialog<bool>(
-                                context: context,
-                                builder: (ctx) => AlertDialog(
-                                  title: const Text('Shutdown PC'),
-                                  content: const Text(
-                                    'Stop the timer, sync your session and power off the computer?',
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () => Navigator.pop(ctx, false),
-                                      child: const Text('Cancel'),
-                                    ),
-                                    TextButton(
-                                      onPressed: () => Navigator.pop(ctx, true),
-                                      child: const Text('Shutdown'),
-                                    ),
-                                  ],
-                                ),
-                              );
-                              if (confirmed != true) return;
-                              try {
-                                await notifier.stopStudy();
-                              } catch (_) {}
-                              await shutdownPc();
-                            },
-                          ),
+                        // Schedule app close (sleep timer): shows a live
+                        // minutes badge while a close is scheduled.
+                        _buildScheduleCloseButton(context, ref, palette),
                         const SizedBox(width: 8),
 
                         // Subject Selector Badge
@@ -629,6 +601,49 @@ class TimerScreen extends ConsumerWidget {
         ),
       ),
     ),
+    );
+  }
+
+  Widget _buildScheduleCloseButton(
+    BuildContext context,
+    WidgetRef ref,
+    DeskyThemePalette palette,
+  ) {
+    final scheduleState = ref.watch(scheduleCloseNotifierProvider);
+    final scheduled = scheduleState.isScheduled;
+    final remainingSec = scheduleState.remainingSeconds ?? 0;
+    final minutesLeft = (remainingSec / 60).ceil();
+
+    return IconButton(
+      tooltip: 'Schedule app close',
+      icon: scheduled
+          ? Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(Icons.nightlight_round, color: palette.textSecondary),
+                Positioned(
+                  right: -8,
+                  top: -4,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                    decoration: BoxDecoration(
+                      color: AppColors.warning,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      '${minutesLeft}m',
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            )
+          : Icon(Icons.nightlight_round, color: palette.textSecondary),
+      onPressed: () => ScheduleCloseDialog.show(context),
     );
   }
 
