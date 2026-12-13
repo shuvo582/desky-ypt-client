@@ -211,6 +211,12 @@ class TimerNotifier extends StateNotifier<TimerState> {
   }
 
   Future<void> _bootstrap() async {
+    // Sessions queued during a shutdown/logout must reach the server before
+    // the first reconcile: otherwise the server still reports "studying" and
+    // the stale session is adopted here, resurrecting the ghost timer.
+    try {
+      await _offlineSyncRepository?.syncAllPending();
+    } catch (_) {}
     final snapshot = await _sessionStore.load();
     if (!mounted) return;
     if (snapshot != null) {
@@ -406,6 +412,25 @@ class TimerNotifier extends StateNotifier<TimerState> {
       '[timer] adopted active ypt session started at '
       '${effectiveStart.toIso8601String()}',
     );
+  }
+
+  /// Stops the running timer when it is the stale session adopted from the
+  /// server after a shutdown, now that the offline queue has closed it.
+  ///
+  /// A running timer is only the ghost when it started before the synced
+  /// session ended; a fresh timer started after reboot (after the synced stop
+  /// instant) is left untouched.
+  Future<void> stopIfMatchesOfflineSync({
+    required DateTime sessionStartAt,
+    required DateTime sessionStopAt,
+  }) async {
+    final startAt = state.sessionStartAt;
+    final isGhost =
+        state.isRunning && startAt != null && startAt.isBefore(sessionStopAt);
+    if (isGhost) {
+      await _stopFromServer();
+    }
+    await reconcileWithServer();
   }
 
   Future<void> _stopFromServer() async {

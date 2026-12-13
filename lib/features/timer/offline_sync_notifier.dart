@@ -3,6 +3,7 @@ import '../../core/localization/app_translation.dart';
 import '../../data/models/offline_session_model.dart';
 import '../../data/repositories/offline_sync_repository.dart';
 import '../../data/repositories/timer_repository.dart';
+import 'timer_notifier.dart';
 
 final offlineSyncRepositoryProvider = Provider<OfflineSyncRepository>((ref) {
   return OfflineSyncRepository(timerRepository: TimerRepository());
@@ -72,8 +73,28 @@ class OfflineSyncNotifier extends StateNotifier<OfflineSyncState> {
 
   Future<SyncResult> syncNow() async {
     state = state.copyWith(isSyncing: true);
+    final pendingBefore = await _repository.getPendingSessions();
     final result = await _repository.syncAllPending();
     final pending = await _repository.getPendingSessions();
+
+    // A successful flush closes the server session; a ghost timer adopted
+    // from that stale session must re-check now instead of waiting for the
+    // next poll. Only the synced span is passed, so a fresh timer started
+    // after the offline stop instant is never killed.
+    if (result.totalSynced > 0 && pendingBefore.isNotEmpty) {
+      try {
+        final minStart =
+            pendingBefore.map((s) => s.startAt).reduce((a, b) => a.isBefore(b) ? a : b);
+        final maxStop =
+            pendingBefore.map((s) => s.stopAt).reduce((a, b) => a.isAfter(b) ? a : b);
+        _ref
+            ?.read(timerNotifierProvider.notifier)
+            .stopIfMatchesOfflineSync(
+              sessionStartAt: minStart,
+              sessionStopAt: maxStop,
+            );
+      } catch (_) {}
+    }
 
     final t = _ref?.read(appTranslationProvider);
     String msg;

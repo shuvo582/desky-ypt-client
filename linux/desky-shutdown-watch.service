@@ -1,0 +1,12 @@
+[Unit]
+Description=Desky graceful shutdown watcher (stops the study timer before power off)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/desky/desky-shutdown-watch.sh
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

@@ -119,6 +119,29 @@
   didRequestAppExit) funnel through it. Crash-restore behavior unchanged.
 - offline_sync_repository.dart: `enqueueSession` now returns the session id.
 
+### Shutdown/battery hardening (2026-12-13)
+- Ghost-timer fix: `_bootstrap` (timer_notifier.dart) flushes the offline
+  queue BEFORE the first reconcile, so a shutdown-queued stop closes the
+  server session and the stale one is never adopted. `syncNow`
+  (offline_sync_notifier.dart) now calls `stopIfMatchesOfflineSync`
+  (timer_notifier.dart) after a successful flush: kills a running timer that
+  started before the synced stop instant; fresh post-reboot timers survive.
+- Battery watchdog (main.dart `_startBatteryWatchdog`): 60 s poll of
+  /sys/class/power_supply/BAT*; at <=50% Discharging with an active timer,
+  clean-exits via `_handleAppExit` (session synced, network still up). No
+  battery / AC / Full = no-op. Skips when idle.
+- Shutdown PC button (timer_screen.dart header, Linux only): confirm dialog ->
+  `notifier.stopStudy()` (network alive) -> `pkexec shutdown -h now`
+  (core/system/power_actions.dart, polkit password dialog).
+- System watcher (linux/desky-shutdown-watch.sh + .service, CI-packaged):
+  systemd service polls /run/systemd/shutdown/scheduled every 5 s; <=60 s
+  left -> SIGTERM Desky (clean sync), SIGKILL after 20 s grace. postinst
+  enables it best-effort.
+- App started at 40% + timer started: runs fine; the watchdog only fires when
+  battery is Discharging AND <=50% while the timer is active — it will close
+  the app cleanly (synced) about a minute into the session, snackbar warns
+  first. Stop the timer to keep using the app on battery.
+
 ### Key files
 - `lib/features/timer/timer_notifier.dart` — timer/reconcile logic.
 - `lib/features/timer/timer_screen.dart` — timer UI + backgrounds.

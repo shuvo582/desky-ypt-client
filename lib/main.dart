@@ -176,6 +176,8 @@ class _DeskyAppState extends ConsumerState<DeskyApp>
   bool _isExiting = false;
   StreamSubscription<ProcessSignal>? _sigtermSub;
   StreamSubscription<ProcessSignal>? _sigintSub;
+  Timer? _batteryWatchdog;
+  bool _batteryExitStarted = false;
 
   /// O resize dispara a cada quadro, entao gravar em disco e adiado (debounce).
   static const Duration _windowStateDebounceDelay = Duration(milliseconds: 400);
@@ -223,6 +225,7 @@ class _DeskyAppState extends ConsumerState<DeskyApp>
     windowManager.addListener(this);
     WidgetsBinding.instance.addObserver(this);
     _setupSignalHandlers();
+    _startBatteryWatchdog();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
         await windowManager.show();
@@ -281,12 +284,91 @@ class _DeskyAppState extends ConsumerState<DeskyApp>
     }
   }
 
+  /// Fecha o app de forma limpa quando a bateria cai para 50% ou menos com o
+  /// timer rodando: e melhor sincronizar a sessao com rede viva do que deixar
+  /// a maquina morrer no meio dela. Apenas Linux; desktops sem bateria nunca
+  /// entram (sem BAT* ou status != Discharging).
+  void _startBatteryWatchdog() {
+    if (!Platform.isLinux) return;
+    _batteryWatchdog = Timer.periodic(const Duration(seconds: 60), (_) async {
+      if (_batteryExitStarted || _isExiting) return;
+      if (!_isTimerActive()) return;
+      final pct = await _readBatteryPercent();
+      if (pct == null) return;
+      if (pct <= 50) {
+        _batteryExitStarted = true;
+        debugPrint('[battery] $pct% com timer ativo; fechando de forma limpa');
+        _notifyBatteryShutdown(pct);
+        await _handleAppExit();
+      }
+    });
+  }
+
+  bool _isTimerActive() {
+    try {
+      final s = ref.read(timerNotifierProvider);
+      return s.isRunning ||
+          (s.sessionStartAt != null && !s.isPaused) ||
+          (s.sessionElapsedMs - s.lastSyncedSessionElapsedMs) > 0;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<int?> _readBatteryPercent() async {
+    try {
+      final dir = Directory('/sys/class/power_supply');
+      if (!await dir.exists()) return null;
+      await for (final entry in dir.list()) {
+        final name = entry.path.split('/').last;
+        if (!name.startsWith('BAT')) continue;
+        final status = await _readSysFile('${entry.path}/status');
+        if (status == null) continue;
+        // Carregando, cheio ou ausente: nao e um motivo para fechar.
+        if (!status.toLowerCase().contains('discharg')) continue;
+        final capRaw = await _readSysFile('${entry.path}/capacity');
+        final cap = int.tryParse(capRaw?.trim() ?? '');
+        if (cap != null) return cap;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<String?> _readSysFile(String path) async {
+    try {
+      final f = File(path);
+      if (!await f.exists()) return null;
+      final raw = await f.readAsString();
+      return raw.trim();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _notifyBatteryShutdown(int pct) {
+    try {
+      final context = rootNavigatorKey.currentContext;
+      if (context != null && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Battery at $pct% with the timer running - closing Desky '
+              '(your session was saved).',
+            ),
+            backgroundColor: AppColors.warning,
+          ),
+        );
+      }
+    } catch (_) {}
+  }
+
   @override
   void dispose() {
     _instanceSub?.cancel();
     _windowStateDebounce?.cancel();
     _sigtermSub?.cancel();
     _sigintSub?.cancel();
+    _batteryWatchdog?.cancel();
     windowManager.removeListener(this);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();

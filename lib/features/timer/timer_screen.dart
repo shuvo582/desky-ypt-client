@@ -18,7 +18,7 @@ import 'offline_sync_notifier.dart';
 import 'focus_mode_notifier.dart';
 import 'widgets/timer_video_background.dart';
 import '../settings/settings_notifier.dart';
-
+import '../../core/system/power_actions.dart';
 class TimerScreen extends ConsumerWidget {
   /// Identifies the top bar in tests, which assert it spans the window so the
   /// bar cannot be centred by its own content.
@@ -205,6 +205,40 @@ class TimerScreen extends ConsumerWidget {
                           icon: Icon(Icons.edit_calendar_rounded, color: palette.primaryLight),
                           onPressed: () => ManualStudyLogDialog.show(context),
                         ),
+
+                        // Shutdown PC (Linux only): syncs the session with the
+                        // network alive, then asks polkit to power off.
+                        if (Platform.isLinux)
+                          IconButton(
+                            tooltip: 'Shutdown PC',
+                            icon: Icon(Icons.power_settings_new_rounded, color: palette.textSecondary),
+                            onPressed: () async {
+                              final confirmed = await showDialog<bool>(
+                                context: context,
+                                builder: (ctx) => AlertDialog(
+                                  title: const Text('Shutdown PC'),
+                                  content: const Text(
+                                    'Stop the timer, sync your session and power off the computer?',
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(ctx, false),
+                                      child: const Text('Cancel'),
+                                    ),
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(ctx, true),
+                                      child: const Text('Shutdown'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (confirmed != true) return;
+                              try {
+                                await notifier.stopStudy();
+                              } catch (_) {}
+                              await shutdownPc();
+                            },
+                          ),
                         const SizedBox(width: 8),
 
                         // Subject Selector Badge
