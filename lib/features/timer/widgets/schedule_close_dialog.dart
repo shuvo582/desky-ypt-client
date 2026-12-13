@@ -2,7 +2,7 @@ import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../core/theme/app_colors.dart';
+import '../../../core/theme/app_colors.dart';
 import '../schedule_close_notifier.dart';
 
 /// Sleep timer dialog: pick a duration (preset chips or custom minutes) after
