@@ -2,13 +2,12 @@ import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/theme/app_colors.dart';
 import '../schedule_close_notifier.dart';
 
 /// Sleep timer dialog: pick a duration (preset chips or custom minutes) after
-/// which the app closes itself cleanly — timer synced, PC left on. When a
-/// schedule is already active it shows the live countdown with reschedule and
-/// cancel options.
+/// which the study counter stops itself — session synced, app left open. When
+/// a schedule is already active it shows the live countdown with reschedule
+/// and cancel options.
 class ScheduleCloseDialog extends ConsumerStatefulWidget {
   const ScheduleCloseDialog({super.key});
 
@@ -50,7 +49,7 @@ class _ScheduleCloseDialogState extends ConsumerState<ScheduleCloseDialog> {
     final scheduled = scheduleState.isScheduled;
 
     return AlertDialog(
-      title: const Text('Schedule app close'),
+      title: const Text('Schedule counter stop'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,12 +65,12 @@ class _ScheduleCloseDialogState extends ConsumerState<ScheduleCloseDialog> {
             ),
             const SizedBox(height: 4),
             const Text(
-              'The app will close and your session will sync.',
+              'The counter will stop and your session will sync.',
               style: TextStyle(fontSize: 12),
             ),
             const SizedBox(height: 16),
           ],
-          const Text('Close the app in:'),
+          const Text('Stop the counter in:'),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
@@ -122,7 +121,7 @@ class _ScheduleCloseDialogState extends ConsumerState<ScheduleCloseDialog> {
             notifier.schedule(Duration(minutes: minutes));
             Navigator.pop(context);
           },
-          child: Text(scheduled ? 'Reschedule' : 'Schedule'),
+          child: Text(scheduled ? 'Reschedule' : 'Schedule stop'),
         ),
       ],
     );

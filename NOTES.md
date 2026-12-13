@@ -165,3 +165,16 @@
 - Confirm a password-confirmed region change survives an app restart.
 - CI: theme tests (ypt_classic default, 10 presets) — no local compile on
   this machine.
+
+### Schedule-counter-stop sleep timer (2026-12-13, user request)
+- User clarified: "schedule timer off of the counter" = auto-STOP the study
+  counter after N minutes, app stays open (not the previous app-close timer).
+- schedule_close_notifier.dart: callback is now Future<void>; fires the stop
+  path only. timer_screen.dart build() wires it to `notifier.stopStudy` each
+  build (main.dart wiring removed + import dropped). Dialog/tooltip/strings
+  reworded to "counter stop". Header nightlight + minutes badge unchanged.
+- CI fixes: test/features/timer/timer_app_exit_test.dart mock
+  `enqueueSession` now returns `Future<String>` (matches offline_sync_
+  repository.dart change); removed unused `app_colors.dart` import in
+  schedule_close_dialog.dart (flutter analyze failures on run 49080813019).
+

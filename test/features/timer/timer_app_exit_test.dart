@@ -88,8 +88,10 @@ class MockOfflineSyncRepository extends Fake implements OfflineSyncRepository {
   bool enqueued = false;
   int? enqueuedStudyMs;
 
+  String? enqueuedSessionId;
+
   @override
-  Future<void> enqueueSession({
+  Future<String> enqueueSession({
     required int subjectId,
     required String subjectTitle,
     required DateTime startAt,
@@ -98,6 +100,8 @@ class MockOfflineSyncRepository extends Fake implements OfflineSyncRepository {
   }) async {
     enqueued = true;
     enqueuedStudyMs = studyMs;
+    enqueuedSessionId = 'mock-session-$studyMs';
+    return enqueuedSessionId!;
   }
 }
 

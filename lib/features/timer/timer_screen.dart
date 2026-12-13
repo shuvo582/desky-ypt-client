@@ -55,6 +55,14 @@ class TimerScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final timerState = ref.watch(timerNotifierProvider);
     final notifier = ref.watch(timerNotifierProvider.notifier);
+    // Sleep timer (schedule counter stop): a fired schedule calls the same
+    // stopStudy() path as the STOP button. Re-wired on each build so it always
+    // points at the live notifier instance.
+    try {
+      ref
+          .read(scheduleCloseNotifierProvider.notifier)
+          .setExitCallback(notifier.stopStudy);
+    } catch (_) {}
     final t = ref.watch(appTranslationProvider);
     final palette = context.palette;
 
@@ -208,8 +216,8 @@ class TimerScreen extends ConsumerWidget {
                           onPressed: () => ManualStudyLogDialog.show(context),
                         ),
 
-                        // Schedule app close (sleep timer): shows a live
-                        // minutes badge while a close is scheduled.
+                        // Schedule counter stop (sleep timer): shows a live
+                        // minutes badge while a stop is scheduled.
                         _buildScheduleCloseButton(context, ref, palette),
                         const SizedBox(width: 8),
 
@@ -615,7 +623,7 @@ class TimerScreen extends ConsumerWidget {
     final minutesLeft = (remainingSec / 60).ceil();
 
     return IconButton(
-      tooltip: 'Schedule app close',
+      tooltip: 'Schedule counter stop',
       icon: scheduled
           ? Stack(
               clipBehavior: Clip.none,

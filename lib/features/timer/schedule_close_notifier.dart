@@ -2,12 +2,13 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Sleep timer: closes the app after a duration the user picked (15/30/45/60
-/// min chips or a custom minute count — never a clock time). When the deadline
-/// hits, the registered exit callback runs; that is main.dart's
-/// `_handleAppExit`, the same clean path the X button uses (timer synced while
-/// the network is still up, Discord RPC cleared, window destroyed). The PC
-/// itself is never touched.
+/// Sleep timer for the study counter: stops the running counter after a
+/// duration the user picked (15/30/45/60 min chips or a custom minute count).
+/// When the deadline hits, the registered callback runs; that is wired by the
+/// timer screen to `TimerNotifier.stopStudy()`, the same path as the STOP
+/// button, so the session syncs and the app stays open. The PC and the app
+/// are never touched. If no session is running when the deadline hits, the
+/// schedule is simply cleared.
 class ScheduleCloseState {
   /// Absolute deadline; null when nothing is scheduled.
   final DateTime? closeAt;
@@ -29,17 +30,17 @@ class ScheduleCloseState {
 
 class ScheduleCloseNotifier extends StateNotifier<ScheduleCloseState> {
   Timer? _ticker;
-  void Function()? _onFire;
+  Future<void> Function()? _onFire;
   bool _fired = false;
 
   ScheduleCloseNotifier() : super(const ScheduleCloseState());
 
-  /// Wired by main.dart to the app's clean-exit path.
-  void setExitCallback(void Function() cb) {
+  /// Wired by the timer screen to the counter's stop path.
+  void setExitCallback(Future<void> Function() cb) {
     _onFire = cb;
   }
 
-  /// Schedules (or reschedules) the close in [duration] from now.
+  /// Schedules (or reschedules) the counter stop in [duration] from now.
   void schedule(Duration duration) {
     _ticker?.cancel();
     _fired = false;
@@ -50,7 +51,7 @@ class ScheduleCloseNotifier extends StateNotifier<ScheduleCloseState> {
     });
   }
 
-  /// Cancels the schedule without closing the app.
+  /// Cancels the schedule without stopping the counter.
   void cancel() {
     _ticker?.cancel();
     _ticker = null;
