@@ -184,3 +184,17 @@
 - Version bumped 1.3.0+23 -> 1.3.0+24 (pubspec.yaml, app_constants.dart
   buildNumber) so apt upgrades the rebuilt .deb over the installed +23.
 
+### Sync correctness audit fixes (2026-12-14)
+- group_detail_screen.dart: `_loadMembersSilently` / `_loadGroupRanksSilently`
+  now pass the selected country id instead of default 23, so a non-KR account
+  (e.g. Bangladesh id 47) fetches members/ranks for its own country.
+- timer_notifier.dart `logManualStudy`: `on ApiException` returns false (no
+  false-success SnackBar) and never queues toward `/study/stop`; only
+  transport errors are offline-queued.
+- offline_sync_repository.dart: enqueue dedupes by (subjectId,startAt,stopAt);
+  `syncAllPending` dedupes before posting and drops a session after
+  5 failed retries (`maxRetryCount`) instead of retrying forever.
+- api_client.dart: `validateStatus` now rejects 401/403 so an expired JWT throws
+  (routed into existing offline/reconcile catches) instead of silently returning
+  null and stalling sync.
+

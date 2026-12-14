@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/api/api_exception.dart';
 import '../../core/utils/json_utils.dart';
 import '../../core/utils/study_day_helper.dart';
 import '../../data/models/subject_model.dart';
@@ -1139,7 +1140,14 @@ class TimerNotifier extends StateNotifier<TimerState> {
         );
         return true;
       }
+    } on ApiException {
+      // The server refused the manual log (validation, overlap, auth): do not
+      // claim success and do not queue it toward /study/stop, which is a
+      // different endpoint and would keep rejecting it forever.
+      return false;
     } catch (_) {
+      // Only transport failures fall through here: keep the session offline
+      // so it syncs (via a retried stop) once the network is back.
       await _offlineSyncRepository?.enqueueSession(
         subjectId: subjectId,
         subjectTitle: subjectTitle,

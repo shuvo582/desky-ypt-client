@@ -18,6 +18,10 @@ class SyncResult {
 
 class OfflineSyncRepository {
   static const String _storageKey = 'desky_offline_study_sessions';
+
+  /// A session the server permanently rejects is dropped after this many
+  /// attempts instead of being re-posted on every flush forever.
+  static const int maxRetryCount = 5;
   final TimerRepository _timerRepository;
   final SharedPreferences? _prefs;
 
@@ -53,6 +57,16 @@ class OfflineSyncRepository {
     final prefs = await _getPrefs();
     final currentList = await getPendingSessions();
 
+    // A stop already queued (e.g. the response of an earlier stop was lost and
+    // a retry re-enqueued it) must not be counted twice once it finally syncs.
+    for (final s in currentList) {
+      if (s.subjectId == subjectId &&
+          s.startAt.millisecondsSinceEpoch == startAt.millisecondsSinceEpoch &&
+          s.stopAt.millisecondsSinceEpoch == stopAt.millisecondsSinceEpoch) {
+        return s.id;
+      }
+    }
+
     final id = '${DateTime.now().millisecondsSinceEpoch}_$subjectId';
     final newSession = OfflineSessionModel(
       id: id,
@@ -84,11 +98,21 @@ class OfflineSyncRepository {
       return const SyncResult(totalSynced: 0, totalFailed: 0, remaining: 0);
     }
 
+    // Collapse duplicates that may have accumulated before enqueue-dedupe
+    // existed; the same session posted twice would double-count study time.
+    final seen = <String>{};
+    final sessions = <OfflineSessionModel>[];
+    for (final s in pending) {
+      final key = '${s.subjectId}_${s.startAt.millisecondsSinceEpoch}'
+          '_${s.stopAt.millisecondsSinceEpoch}_${s.studyMs}';
+      if (seen.add(key)) sessions.add(s);
+    }
+
     int synced = 0;
     int failed = 0;
     final List<OfflineSessionModel> remainingList = [];
 
-    for (final session in pending) {
+    for (final session in sessions) {
       try {
         final res = await _timerRepository.stopStudy(
           subjectTitle: session.subjectTitle,
@@ -102,17 +126,12 @@ class OfflineSyncRepository {
           synced++;
         } else {
           failed++;
-          remainingList.add(session.copyWith(
-            retryCount: session.retryCount + 1,
-            lastError: trMsg('sync_server_rejected', fallback: 'Servidor rejeitou sessão'),
-          ));
+          _retryOrDrop(session, remainingList,
+              trMsg('sync_server_rejected', fallback: 'Servidor rejeitou sessão'));
         }
       } catch (e) {
         failed++;
-        remainingList.add(session.copyWith(
-          retryCount: session.retryCount + 1,
-          lastError: e.toString(),
-        ));
+        _retryOrDrop(session, remainingList, e.toString());
       }
     }
 
@@ -125,6 +144,21 @@ class OfflineSyncRepository {
       totalFailed: failed,
       remaining: remainingList.length,
     );
+  }
+
+  /// Re-queues a failed session until [maxRetryCount], then drops it so a
+  /// permanently rejected session does not block (or duplicate) future syncs.
+  void _retryOrDrop(
+    OfflineSessionModel session,
+    List<OfflineSessionModel> remaining,
+    String error,
+  ) {
+    final nextRetry = session.retryCount + 1;
+    if (nextRetry > maxRetryCount) return;
+    remaining.add(session.copyWith(
+      retryCount: nextRetry,
+      lastError: error,
+    ));
   }
 
   Future<void> clearQueue() async {
