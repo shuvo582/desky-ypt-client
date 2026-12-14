@@ -100,6 +100,7 @@ jobs:
           Categories=Utility;Education;
           MimeType=application/pdf;
           Keywords=study;timer;focus;pdf;
+          StartupWMClass=com.desky.desky
           EOF
 
           cat << EOF > pkg/DEBIAN/control

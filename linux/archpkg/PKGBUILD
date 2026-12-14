@@ -46,7 +46,7 @@ Type=Application
 Categories=Utility;Education;
 MimeType=application/pdf;
 Keywords=study;timer;focus;yeolpumta;ypt;pomodoro;pdf;
-StartupWMClass=desky
+StartupWMClass=com.desky.desky
 EOF
 
   install -dm755 "${pkgdir}/usr/share/pixmaps"

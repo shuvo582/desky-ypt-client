@@ -25,6 +25,20 @@ static void my_application_activate(GApplication* application) {
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
 
+  // Show the YPT logo in the window manager/taskbar. The Flutter Linux runner
+  // does not set _NET_WM_ICON by default, so XFCE's tasklist falls back to a
+  // generic theme icon even when the .desktop entry has Icon=desky.
+  gtk_window_set_default_icon_name("desky");
+  g_autofree gchar* exe_path = g_file_read_link("/proc/self/exe", nullptr);
+  if (exe_path != nullptr) {
+    g_autofree gchar* exe_dir = g_path_get_dirname(exe_path);
+    g_autofree gchar* icon_path = g_build_filename(
+        exe_dir, "data", "flutter_assets", "assets", "icons", "icon.png",
+        nullptr);
+    gtk_window_set_default_icon_from_file(icon_path, nullptr);
+    gtk_window_set_icon_from_file(window, icon_path, nullptr);
+  }
+
   // Use a header bar when running in GNOME as this is the common style used
   // by applications and is the setup most users will be using (e.g. Ubuntu
   // desktop).
