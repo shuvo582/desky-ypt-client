@@ -19,6 +19,7 @@ import '../../data/models/sticker_model.dart';
 import '../../shared/widgets/studicon_avatar.dart';
 import '../../core/cdn/cdn_resolver.dart';
 import '../auth/auth_notifier.dart';
+import '../settings/settings_notifier.dart';
 import '../timer/timer_notifier.dart';
 
 final groupRepositoryProvider = Provider<GroupRepository>((ref) {
@@ -195,7 +196,12 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     setState(() => _isLoadingRanks = true);
     try {
       final repo = ref.read(groupRepositoryProvider);
-      final ranks = await repo.fetchGroupRanks(widget.group.id, period: _selectedGroupRankPeriod);
+      final countryId = ref.read(settingsNotifierProvider).selectedCountry.id;
+      final ranks = await repo.fetchGroupRanks(
+        widget.group.id,
+        period: _selectedGroupRankPeriod,
+        countryId: countryId,
+      );
       if (mounted) {
         // Same guard as _loadMembersSilently: a transient failure returns []
         // and must not blank out the rankings the user is looking at.
@@ -212,7 +218,8 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
   Future<void> _loadMembersSilently() async {
     try {
       final repo = ref.read(groupRepositoryProvider);
-      final list = await repo.fetchMembers(widget.group.id);
+      final countryId = ref.read(settingsNotifierProvider).selectedCountry.id;
+      final list = await repo.fetchMembers(widget.group.id, countryId: countryId);
       if (mounted) {
         // A failed fetch surfaces as an empty list; overwriting good cached
         // data with [] made the header flash "0 studying / 00 00" on network
