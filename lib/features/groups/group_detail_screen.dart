@@ -946,7 +946,8 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
                 mainAxisSpacing: 16,
               ),
               delegate: SliverChildBuilderDelegate(
-                (context, index) => _buildMemberCard(studyingMembers[index], t),
+                (context, index) =>
+                    _buildMemberCard(studyingMembers[index], t, isAllSection: false),
                 childCount: studyingMembers.length,
               ),
             ),
@@ -989,7 +990,8 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
                 mainAxisSpacing: 16,
               ),
               delegate: SliverChildBuilderDelegate(
-                (context, index) => _buildMemberCard(allMembers[index], t),
+                (context, index) =>
+                    _buildMemberCard(allMembers[index], t, isAllSection: true),
                 childCount: allMembers.length,
               ),
             ),
@@ -999,7 +1001,11 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     );
   }
 
-  Widget _buildMemberCard(GroupMemberModel member, AppTranslation t) {
+  Widget _buildMemberCard(
+    GroupMemberModel member,
+    AppTranslation t, {
+    required bool isAllSection,
+  }) {
     // The member list is polled every 30 seconds, so right after stopping the
     // timer the server row can still read "studying" and keep counting. On your
     // own card the local timer is the authority, which flips the status and
@@ -1023,98 +1029,132 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
       pose = StudiconPose.normal1;
     }
 
+    final highlighted = isAllSection ? isMe : isActivelyStudying;
+    final dimmed = isAllSection && !isActivelyStudying;
+
+    Widget avatar = member.hasCustomAvatar
+        ? CircleAvatar(
+            radius: 28,
+            backgroundColor: context.appSurface,
+            backgroundImage: ResizeImage(
+              NetworkImage(member.avatarUrl),
+              width: 128,
+              height: 128,
+            ),
+          )
+        : StudiconAvatar(
+            studiconId: member.studiconId,
+            pose: pose,
+            size: 56,
+            isStudying: isActivelyStudying,
+          );
+    if (isAllSection &&
+        !isActivelyStudying &&
+        (member.hasCustomAvatar || isPaused)) {
+      // The bundled "off" studicon already looks unlit; custom avatars and the
+      // paused smoke pose need the same greyscale/dim treatment.
+      avatar = Greyed(enabled: true, child: avatar);
+    }
+
+    final nameColor = isAllSection
+        ? isMe
+            ? context.appPrimary
+            : dimmed
+                ? context.appTextMuted
+                : context.appTextPrimary
+        : context.appTextPrimary;
+
     return InkWell(
       key: ValueKey('group-member-${member.userId}'),
       borderRadius: BorderRadius.circular(12),
-      onTap: () => MemberSheet.show(context, groupId: widget.group.id, member: member),
+      onTap: () => MemberSheet.show(
+        context,
+        groupId: widget.group.id,
+        member: member,
+      ),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: context.palette.card,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-          color: isActivelyStudying
-              ? context.palette.primary.withValues(alpha: 0.6)
-              : context.palette.border,
-          width: isActivelyStudying ? 2 : 1,
+        decoration: BoxDecoration(
+          color: context.palette.card,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: highlighted
+                ? context.palette.primary.withValues(alpha: 0.6)
+                : context.palette.border,
+            width: highlighted ? 2 : 1,
+          ),
         ),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Stack(
-            children: [
-              member.hasCustomAvatar
-                  ? CircleAvatar(
-                      radius: 28,
-                      backgroundColor: context.appSurface,
-                      backgroundImage: ResizeImage(NetworkImage(member.avatarUrl), width: 128, height: 128),
-                    )
-                  : StudiconAvatar(
-                      studiconId: member.studiconId,
-                      pose: pose,
-                      size: 56,
-                    ),
-              if (isActivelyStudying)
-                Positioned(
-                  right: 0,
-                  bottom: 0,
-                  child: Container(
-                    width: 14,
-                    height: 14,
-                    decoration: BoxDecoration(
-                      color: AppColors.success,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: context.appCard, width: 2),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Stack(
+              children: [
+                avatar,
+                if (isActivelyStudying)
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      width: 14,
+                      height: 14,
+                      decoration: BoxDecoration(
+                        color: AppColors.success,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: context.appCard, width: 2),
+                      ),
                     ),
                   ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            member.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: context.appTextPrimary,
-              fontWeight: FontWeight.w600,
-              fontSize: 14,
+              ],
             ),
-          ),
-          const SizedBox(height: 4),
-          if (isActivelyStudying)
-            // Ticks locally from the session start once per second, without any
-            // request, so the row no longer freezes between the 30-second polls.
-            // The accumulated total is the base, so a new session continues the
-            // day's study time instead of restarting at zero. Falls back to the
-            // static label when the API sent no usable start.
-            MemberLiveTimer(
-              isStudying: isStudying,
-              isPaused: isPaused,
-              sessionStartedAt: sessionStartedAt,
-              baseMs: member.studyMs,
-              activePrefix: t.tr("studying", fallback: "Estudando"),
-              staticLabel:
-                  '${t.tr("studying", fallback: "Estudando")} (${_formatMs(member.studyMs)})',
-              style: TextStyle(
-                fontSize: 12,
-                color: context.appPrimary,
-              ),
-            )
-          else
+            const SizedBox(height: 8),
             Text(
-              isPaused
-                  ? '${t.tr("paused", fallback: "Pausado")} (${_formatMs(member.studyMs)})'
-                  : '${t.tr("resting", fallback: "Resting")} (${_formatMs(member.studyMs)})',
+              member.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 12,
-                color: isPaused ? AppColors.warning : context.appTextMuted,
+                color: nameColor,
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
               ),
             ),
-        ],
+            const SizedBox(height: 4),
+            if (isActivelyStudying)
+              // Ticks locally from the session start once per second, without
+              // any request, so the row no longer freezes between the
+              // 30-second polls. The accumulated total is the base, so a new
+              // session continues the day's study time instead of restarting
+              // at zero. Falls back to the static label when the API sent no
+              // usable start.
+              MemberLiveTimer(
+                isStudying: isStudying,
+                isPaused: isPaused,
+                sessionStartedAt: sessionStartedAt,
+                baseMs: member.studyMs,
+                activePrefix: t.tr("studying", fallback: "Estudando"),
+                staticLabel:
+                    '${t.tr("studying", fallback: "Estudando")} (${_formatMs(member.studyMs)})',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: context.appPrimary,
+                ),
+              )
+            else
+              Text(
+                isPaused
+                    ? '${t.tr("paused", fallback: "Pausado")} (${_formatMs(member.studyMs)})'
+                    : '${t.tr("resting", fallback: "Resting")} (${_formatMs(member.studyMs)})',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: isPaused
+                      ? (isAllSection
+                          ? context.appTextMuted
+                          : AppColors.warning)
+                      : context.appTextMuted,
+                ),
+              ),
+          ],
+        ),
       ),
-    ),
     );
   }
 }

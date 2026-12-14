@@ -247,3 +247,17 @@
 - Next: CI -> temp /tmp demo -> verify `_NET_WM_ICON` in XFCE tasklist and the
   All/ranked group tab.
 
+### All-section identity + lights on/off (2026-12-14)
+- `group_detail_screen.dart` `_buildMemberCard(..., isAllSection:)`:
+  - Studying Now (top) keeps the old behaviour: every actively studying card
+    has the primary 2px box; top section is otherwise unchanged.
+  - All: only the current user (`isMe`) gets the primary 2px box and primary
+    name. Other studying members use the lit studicon + green dot without a
+    box; resting members use `ic_user_off_s.png`; paused/custom avatars get
+    `Greyed` (greyscale + dim) and muted name/status.
+  - `StudiconAvatar` now receives `isStudying: isActivelyStudying` (it defaulted
+    to true, which made resting members look lit).
+- Approved preview: `screenshots/group-all-users-demo.html` (Current/Proposed
+  toggle, not part of the build).
+- Version bumped 1.3.0+27 -> 1.3.0+28 for the system-wide install.
+
