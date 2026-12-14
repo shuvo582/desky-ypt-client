@@ -14,9 +14,25 @@ struct _MyApplication {
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
+// Absolute path of the bundled app icon, or NULL when it cannot be resolved.
+static gchar* app_icon_path() {
+  g_autofree gchar* exe_path = g_file_read_link("/proc/self/exe", nullptr);
+  if (exe_path == nullptr) return nullptr;
+  g_autofree gchar* exe_dir = g_path_get_dirname(exe_path);
+  return g_build_filename(exe_dir, "data", "flutter_assets", "assets",
+                          "icons", "icon.png", nullptr);
+}
+
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
-  gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
+  GtkWidget* toplevel = gtk_widget_get_toplevel(GTK_WIDGET(view));
+  gtk_widget_show(toplevel);
+  // GTK publishes _NET_WM_ICON reliably only after the window is mapped; set
+  // it here so XFCE's tasklist uses the YPT logo instead of a theme fallback.
+  g_autofree gchar* icon_path = app_icon_path();
+  if (icon_path != nullptr) {
+    gtk_window_set_icon_from_file(GTK_WINDOW(toplevel), icon_path, nullptr);
+  }
 }
 
 // Implements GApplication::activate.
@@ -29,12 +45,8 @@ static void my_application_activate(GApplication* application) {
   // does not set _NET_WM_ICON by default, so XFCE's tasklist falls back to a
   // generic theme icon even when the .desktop entry has Icon=desky.
   gtk_window_set_default_icon_name("desky");
-  g_autofree gchar* exe_path = g_file_read_link("/proc/self/exe", nullptr);
-  if (exe_path != nullptr) {
-    g_autofree gchar* exe_dir = g_path_get_dirname(exe_path);
-    g_autofree gchar* icon_path = g_build_filename(
-        exe_dir, "data", "flutter_assets", "assets", "icons", "icon.png",
-        nullptr);
+  g_autofree gchar* icon_path = app_icon_path();
+  if (icon_path != nullptr) {
     gtk_window_set_default_icon_from_file(icon_path, nullptr);
     gtk_window_set_icon_from_file(window, icon_path, nullptr);
   }

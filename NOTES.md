@@ -241,7 +241,9 @@
   (`member_sheet.dart`) and is disabled/greyed while the member is actively
   studying (label "Studying"). Paused members remain nudge-able.
 - Tests: group_nudge_test opens the profile then nudges; member_sheet_test adds
-  an active-member disabled case. Version bumped 1.3.0+25 -> 1.3.0+26.
+  an active-member disabled case. Version bumped 1.3.0+25 -> 1.3.0+27.
+- Taskbar icon: GTK only publishes `_NET_WM_ICON` reliably after the window is
+  mapped, so the icon is re-applied in `first_frame_cb` (after show).
 - Next: CI -> temp /tmp demo -> verify `_NET_WM_ICON` in XFCE tasklist and the
   All/ranked group tab.
 
