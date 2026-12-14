@@ -1020,6 +1020,15 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
         isMe ? timerState.sessionStartAt : member.sessionStartedAt;
 
     final isActivelyStudying = isStudying && !isPaused;
+    final lastStudyEndAt = member.lastStudyEndAt;
+    final recentlyStudied = lastStudyEndAt != null &&
+        DateTime.now().difference(lastStudyEndAt) <=
+            CdnResolver.recentlyStudiedWindow;
+    final todayMs = isMe
+        ? (timerState.todayTotalMs > 0
+            ? timerState.todayTotalMs
+            : member.studyMs)
+        : member.studyMs;
     final StudiconPose pose;
     if (isActivelyStudying) {
       pose = member.studyMs > 7200000 ? StudiconPose.ignite1 : StudiconPose.sweat1;
@@ -1047,6 +1056,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
             pose: pose,
             size: 56,
             isStudying: isActivelyStudying,
+            recentlyStudied: recentlyStudied,
           );
     if (isAllSection &&
         !isActivelyStudying &&
@@ -1057,7 +1067,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     }
 
     final nameColor = isAllSection
-        ? isMe
+        ? isMe && isActivelyStudying
             ? context.appPrimary
             : dimmed
                 ? context.appTextMuted
@@ -1141,8 +1151,10 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
             else
               Text(
                 isPaused
-                    ? '${t.tr("paused", fallback: "Pausado")} (${_formatMs(member.studyMs)})'
-                    : '${t.tr("resting", fallback: "Resting")} (${_formatMs(member.studyMs)})',
+                    ? '${t.tr("paused", fallback: "Pausado")} (${_formatMs(todayMs)})'
+                    : todayMs <= 0 && !recentlyStudied
+                        ? t.tr('not_studied', fallback: 'Not studied')
+                        : '${t.tr("resting", fallback: "Resting")} (${_formatMs(todayMs)})',
                 style: TextStyle(
                   fontSize: 12,
                   color: isPaused

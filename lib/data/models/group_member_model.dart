@@ -14,6 +14,8 @@ class GroupMemberModel {
   /// offset). Null when the API does not report a start or the value is not a
   /// valid timestamp, in which case callers must keep a static display.
   final DateTime? sessionStartedAt;
+
+  final DateTime? lastStudyEndAt;
   final bool hasCustomAvatar;
   final String? currentSubject;
   final int? subjectColor;
@@ -27,6 +29,7 @@ class GroupMemberModel {
     required this.studyMs,
     this.sessionStartMs,
     this.sessionStartedAt,
+    this.lastStudyEndAt,
     required this.hasCustomAvatar,
     this.currentSubject,
     this.subjectColor,
@@ -88,6 +91,12 @@ class GroupMemberModel {
             ? DateTime.tryParse(rawSessionStart)
             : null;
 
+    final rawLastStudyEnd = dl?['sp'];
+    final lastStudyEndAt =
+        rawLastStudyEnd is String && rawLastStudyEnd.isNotEmpty
+            ? DateTime.tryParse(rawLastStudyEnd)
+            : null;
+
     return GroupMemberModel(
       userId: safeInt(json['ud'] ?? json['userId'] ?? json['id']),
       name: safeString(json['n'] ?? json['name'] ?? json['nickname'], 'Membro').trim(),
@@ -97,6 +106,7 @@ class GroupMemberModel {
       studyMs: studyMs,
       sessionStartMs: sessionStart,
       sessionStartedAt: sessionStartedAt,
+      lastStudyEndAt: lastStudyEndAt,
       hasCustomAvatar: safeBool(json['hasCustomAvatar']),
       currentSubject: dl?['sn'] != null || dl?['sb'] != null
           ? safeString(dl?['sn'] ?? dl?['sb'])

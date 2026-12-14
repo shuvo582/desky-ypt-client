@@ -124,6 +124,35 @@ void main() {
           equals(DateTime.utc(2026, 11, 18, 8, 0)));
     });
 
+    test('GroupMemberModel parses dl.sp as the last study stop', () {
+      final member = GroupMemberModel.fromJson({
+        'ud': 782,
+        'n': 'Fabio',
+        'dl': {
+          'is': false,
+          'ia': false,
+          'sm': 3600000,
+          'sp': '2026-12-14T10:12:07.207Z',
+        },
+      });
+
+      expect(member.lastStudyEndAt, isNotNull);
+      expect(member.lastStudyEndAt!.toUtc(),
+          equals(DateTime.utc(2026, 12, 14, 10, 12, 7, 207)));
+    });
+
+    test('GroupMemberModel ignores an invalid dl.sp', () {
+      for (final bad in ['', 'nao-e-data', '123']) {
+        final member = GroupMemberModel.fromJson({
+          'ud': 783,
+          'n': 'Gabi',
+          'dl': {'is': false, 'sp': bad},
+        });
+
+        expect(member.lastStudyEndAt, isNull, reason: 'sp invalido: "$bad"');
+      }
+    });
+
     test('ChatMessageModel parses message and reaction maps', () {
       final json = {
         'idx': 9001,

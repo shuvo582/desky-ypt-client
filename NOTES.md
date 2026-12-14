@@ -261,3 +261,19 @@
   toggle, not part of the build).
 - Version bumped 1.3.0+27 -> 1.3.0+28 for the system-wide install.
 
+### 1h resting clock + inactive name (2026-12-14)
+- Official YPT mobile only shows the clock (`ic_user_off`) while the member's
+  last stop (`dl.sp`) is within 1 h; older/no stop uses `ic_user_out`. Checked
+  against the live group payload: tuktuk1807 49m (clock), COMBATANT 62m (out).
+- `GroupMemberModel.lastStudyEndAt` parses `dl.sp`; `CdnResolver.
+  recentlyStudiedWindow` is 1 h; `StudiconAvatar.recentlyStudied` selects
+  off/out (default true elsewhere).
+- `group_detail_screen.dart`: All uses the 1 h window; inactive me now has the
+  same muted name as others and keeps only the primary-only box; inactive
+  cards show the empty desk, "Not studied" when no study, and the today total
+  otherwise.
+- `member_sheet.dart`: same off/out avatar and "Last studied X ago" from
+  `dl.sp`.
+- Tests: group model `dl.sp` parsing; new cdn resolver asset test.
+  Version 1.3.0+29.
+

@@ -3,7 +3,7 @@ class AppConstants {
 
   static const String appName = 'YPT Linux';
   static const String appVersion = '1.3.0';
-  static const int buildNumber = 28;
+  static const int buildNumber = 29;
   static const String githubRepo = 'huneyoliv/desky';
 
   /// When compiled with `--dart-define=ENABLE_IN_APP_UPDATER=false` (e.g. for Microsoft Store / MSIX),

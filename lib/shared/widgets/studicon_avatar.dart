@@ -7,6 +7,7 @@ class StudiconAvatar extends StatelessWidget {
   final StudiconPose pose;
   final double size;
   final bool isStudying;
+  final bool recentlyStudied;
 
   const StudiconAvatar({
     super.key,
@@ -14,6 +15,7 @@ class StudiconAvatar extends StatelessWidget {
     this.pose = StudiconPose.normal1,
     this.size = 120,
     this.isStudying = true,
+    this.recentlyStudied = true,
   });
 
   @override
@@ -22,6 +24,7 @@ class StudiconAvatar extends StatelessWidget {
       final defaultAsset = CdnResolver.defaultStudiconAsset(
         pose,
         isStudying: isStudying,
+        recentlyStudied: recentlyStudied,
       );
       return Image.asset(
         defaultAsset,
@@ -38,6 +41,7 @@ class StudiconAvatar extends StatelessWidget {
     final fallbackAsset = CdnResolver.defaultStudiconAsset(
       pose,
       isStudying: isStudying,
+      recentlyStudied: recentlyStudied,
     );
 
     return AnimatedSwitcher(

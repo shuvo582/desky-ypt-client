@@ -21,6 +21,8 @@ enum StudiconPose {
 class CdnResolver {
   CdnResolver._();
 
+  static const Duration recentlyStudiedWindow = Duration(hours: 1);
+
   static String studiconUrl(int studiconId, StudiconPose pose) {
     final safeId = studiconId <= 0 ? -1 : studiconId;
     return '${ApiConstants.mediaCdnUrl}/sc.v2/$safeId/${pose.fileName}';
@@ -69,9 +71,12 @@ class CdnResolver {
   static String defaultStudiconAsset(
     StudiconPose pose, {
     bool isStudying = true,
+    bool recentlyStudied = true,
   }) {
     if (!isStudying && pose == StudiconPose.normal1) {
-      return 'assets/images/studicon/ic_user_off_s.png';
+      return recentlyStudied
+          ? 'assets/images/studicon/ic_user_off_s.png'
+          : 'assets/images/studicon/ic_user_out_s.png';
     }
 
     switch (pose) {
@@ -90,9 +95,12 @@ class CdnResolver {
       case StudiconPose.normal1:
       case StudiconPose.mini:
       case StudiconPose.app:
-        return isStudying
-            ? 'assets/images/studicon/ic_user_on_s.png'
-            : 'assets/images/studicon/ic_user_off_s.png';
+        if (isStudying) {
+          return 'assets/images/studicon/ic_user_on_s.png';
+        }
+        return recentlyStudied
+            ? 'assets/images/studicon/ic_user_off_s.png'
+            : 'assets/images/studicon/ic_user_out_s.png';
     }
   }
 

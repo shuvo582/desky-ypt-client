@@ -72,11 +72,17 @@ class _MemberSheetState extends ConsumerState<MemberSheet> {
     final m = widget.member;
     final me = ref.watch(authStateProvider.select((s) => s.user?.id)) == m.userId;
     final active = m.isStudying && !m.isPaused;
+    final lastStudyEndAt = m.lastStudyEndAt;
+    final recentlyStudied = lastStudyEndAt != null &&
+        DateTime.now().difference(lastStudyEndAt) <=
+            CdnResolver.recentlyStudiedWindow;
     final status = active
         ? t.tr('studying', fallback: 'Studying')
         : m.isPaused
             ? t.tr('paused', fallback: 'Paused')
-            : t.tr('resting', fallback: 'Resting');
+            : m.studyMs <= 0 && !recentlyStudied
+                ? t.tr('not_studied', fallback: 'Not studied')
+                : t.tr('resting', fallback: 'Resting');
     final statusColor = active ? const Color(0xFFFF6B1A) : (m.isPaused ? AppColors.warning : palette.textMuted);
 
     Widget stat(String label, Widget value) => Expanded(
@@ -114,6 +120,7 @@ class _MemberSheetState extends ConsumerState<MemberSheet> {
                       pose: CdnResolver.resolvePose(isStudying: m.isStudying, isPaused: m.isPaused, studyMs: m.studyMs),
                       size: 96,
                       isStudying: m.isStudying,
+                      recentlyStudied: recentlyStudied,
                     ),
               const SizedBox(height: 10),
               Text(m.name,
@@ -138,6 +145,13 @@ class _MemberSheetState extends ConsumerState<MemberSheet> {
                   ],
                 ],
               ),
+              if (!active && !m.isPaused && lastStudyEndAt != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  '${t.tr("last_studied", fallback: "Last studied")} ${_lastStudiedAgo(lastStudyEndAt!)}',
+                  style: TextStyle(fontSize: 12, color: palette.textMuted),
+                ),
+              ],
               const SizedBox(height: 18),
               Row(
                 children: [
@@ -214,4 +228,12 @@ class _MemberSheetState extends ConsumerState<MemberSheet> {
       ),
     );
   }
+}
+
+String _lastStudiedAgo(DateTime when) {
+  final diff = DateTime.now().difference(when);
+  if (diff.inMinutes < 1) return 'just now';
+  if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+  if (diff.inHours < 24) return '${diff.inHours}h ${diff.inMinutes % 60}m ago';
+  return '${diff.inDays}d ago';
 }
