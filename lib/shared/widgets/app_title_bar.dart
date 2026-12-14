@@ -15,7 +15,7 @@ class AppTitleBar extends ConsumerStatefulWidget {
 
   const AppTitleBar({
     super.key,
-    this.title = 'Desky',
+    this.title = 'YPT Linux',
     this.showUpdateButton = true,
   });
 

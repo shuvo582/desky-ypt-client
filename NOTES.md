@@ -199,3 +199,15 @@
   (routed into existing offline/reconcile catches) instead of silently returning
   null and stalling sync.
 
+### Rebrand: "Desky" -> "YPT Linux" + glossy app icon (2026-12-14)
+- User-facing app name changed to "YPT Linux": app_constants.dart `appName`,
+  main.dart (window title + MaterialApp title + AppTitleBar), app_title_bar.dart
+  default, login_screen brand text, discord_rpc_service labels, linux
+  runner window title, pubspec description, and the .deb desktop entry
+  (`Name=YPT Linux`, Maintainer/Description). The Debian package + binary stay
+  `desky` (and the systemd service `desky-shutdown-watch`) so the existing
+  install/upgrade path is preserved.
+- `assets/icons/icon.png` + `assets/icons/splash_logo.png` replaced with the
+  glossy blue "Play" icon the user supplied (512x512). Old lilac Desky logo is
+  gone from the app bundle (root `logo.png` is unused/untracked-in-repo).
+

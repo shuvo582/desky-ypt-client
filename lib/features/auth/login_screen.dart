@@ -401,7 +401,7 @@ class LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                         const SizedBox(height: 24),
                         Text(
-                          'Desky',
+                          'YPT Linux',
                           style: TextStyle(
                             fontFamily: AppTextStyles.fontDisplay,
                             fontFamilyFallback: AppTextStyles.fontFallbacks,

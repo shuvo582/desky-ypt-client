@@ -372,9 +372,9 @@ class DiscordRpcService {
       largeImage: avatarUrl,
       largeText: largeImageTooltip,
       smallImage: AppConstants.deskyIconUrl,
-      smallText: 'Desky',
+      smallText: 'YPT Linux',
       startTime: startTime,
-      buttonLabel: 'Desky',
+      buttonLabel: 'YPT Linux',
       buttonUrl: 'https://desky.app',
     );
   }

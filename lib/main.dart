@@ -118,7 +118,7 @@ void main(List<String> args) async {
         Platform.isMacOS ? AppColors.background : Colors.transparent,
     skipTaskbar: false,
     titleBarStyle: TitleBarStyle.hidden,
-    title: 'Desky - Focus & Study Timer',
+    title: 'YPT Linux - Focus & Study Timer',
   );
 
   windowManager.waitUntilReadyToShow(windowOptions, () async {
@@ -585,7 +585,7 @@ class _DeskyAppState extends ConsumerState<DeskyApp>
         : _paletteWithTransparentBackground(currentPalette);
 
     return MaterialApp.router(
-      title: 'Desky',
+      title: 'YPT Linux',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.buildTheme(effectivePalette, typography: typography),
       locale: Locale(translation.languageCode.split('-').first),
@@ -623,7 +623,7 @@ class _DeskyAppState extends ConsumerState<DeskyApp>
                     OverlayEntry(
                       builder: (context) => Column(
                         children: [
-                          const AppTitleBar(title: 'Desky'),
+                          const AppTitleBar(title: 'YPT Linux'),
                           Expanded(child: child ?? const SizedBox.shrink()),
                         ],
                       ),
