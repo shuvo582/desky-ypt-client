@@ -1,4 +1,5 @@
 #AGENTS.MD
+
 # Rules (Desky Flutter Fork)
 
 - NEVER compile locally (weak CPU). No `flutter build`, `flutter run`, or `flutter test`. Builds run only in GitHub Actions.
@@ -18,3 +19,6 @@
 - All CI builds must target a native `.deb` package for Linux.
 - Ensure the CI workflow strips debug symbols (`strip --strip-unneeded`) to minimize the artifact size.
 - **ENABLE GITHUB ACTIONS CACHING:** You MUST implement caching in the `.github/workflows/` files. Cache the Flutter SDK, the `.pub-cache`, and any CMake/Ninja build artifacts. This drastically reduces build times and saves GitHub Actions minutes.
+- **Stop immediately after `git push`:** Do NOT run `sleep`, `gh run watch`, or `gh run list` to poll GitHub Actions builds.
+- Report the pushed branch/commit and wait for the user to share CI results or logs if a build fails.
+
