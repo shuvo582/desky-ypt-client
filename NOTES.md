@@ -186,11 +186,9 @@
 
 ### Sync correctness audit fixes (2026-12-14)
 - group_detail_screen.dart: `_loadMembersSilently` / `_loadGroupRanksSilently`
-  now pass the selected country id instead of default 23, so a non-KR account
-  (e.g. Bangladesh id 47) fetches members/ranks for its own country.
-- group_repository.dart: `fetchMembers` / `fetchGroupRanks` /
-  `fetchWeeklyRanks` resolve `selected_country_id` from SharedPreferences as a
-  fallback (covers member_sheet and any caller that omits the id).
+  and member_sheet.dart `_loadWeekly` now pass the selected country id instead
+  of the API default 23, so a non-KR account (e.g. Bangladesh id 47) fetches
+  members/ranks for its own country.
 - timer_notifier.dart `logManualStudy`: `on ApiException` returns false (no
   false-success SnackBar) and never queues toward `/study/stop`; only
   transport errors are offline-queued.

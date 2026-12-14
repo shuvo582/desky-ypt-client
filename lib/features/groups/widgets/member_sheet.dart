@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../data/models/group_member_model.dart';
 import '../../../shared/widgets/studicon_avatar.dart';
 import '../../auth/auth_notifier.dart';
+import '../../settings/settings_notifier.dart';
 import '../group_detail_screen.dart' show groupRepositoryProvider;
 import 'member_live_timer.dart';
 
@@ -36,7 +37,10 @@ class _MemberSheetState extends ConsumerState<MemberSheet> {
   /// (rank, weekly ms) of this member, or null when the ranking has no row.
   Future<(int, int)?> _loadWeekly() async {
     try {
-      final ranks = await ref.read(groupRepositoryProvider).fetchWeeklyRanks(widget.groupId);
+      final countryId = ref.read(settingsNotifierProvider).selectedCountry.id;
+      final ranks = await ref
+          .read(groupRepositoryProvider)
+          .fetchWeeklyRanks(widget.groupId, countryId: countryId);
       final i = ranks.indexWhere((m) => m.userId == widget.member.userId);
       return i < 0 ? null : (i + 1, ranks[i].studyMs);
     } catch (_) {

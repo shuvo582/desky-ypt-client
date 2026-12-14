@@ -1,5 +1,3 @@
-import 'package:shared_preferences/shared_preferences.dart';
-
 import '../../core/api/api_client.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/utils/study_date_helper.dart';
@@ -16,13 +14,12 @@ class GroupRepository {
 
   Future<List<GroupMemberModel>> fetchMembers(
     int groupId, {
-    int? countryId,
+    int countryId = ApiConstants.defaultCountryId,
     int version = ApiConstants.defaultVersion,
   }) async {
-    final resolvedCountryId = countryId ?? await _resolveCountryId();
     try {
       final response = await _apiClient.get(
-        '${ApiConstants.groupMembers}?groupID=$groupId&countryID=$resolvedCountryId&isLooking=false&version=$version',
+        '${ApiConstants.groupMembers}?groupID=$groupId&countryID=$countryId&isLooking=false&version=$version',
       );
 
       final data = response.data;
@@ -59,11 +56,10 @@ class GroupRepository {
   Future<List<GroupMemberModel>> fetchGroupRanks(
     int groupId, {
     String period = 'week',
-    int? countryId,
+    int countryId = ApiConstants.defaultCountryId,
     int categoryId = 0,
     DateTime? referenceDate,
   }) async {
-    final resolvedCountryId = countryId ?? await _resolveCountryId();
     try {
       final now = referenceDate ?? DateTime.now();
       final DateTime refDate;
@@ -81,7 +77,7 @@ class GroupRepository {
       // 1. Try authenticated API first
       try {
         final response = await _apiClient.get(
-          '/logs/group/member/ranks?type=$period&countryID=$resolvedCountryId&categoryID=$categoryId&groupID=$groupId&isCam=false&date=$dateStr&page=1',
+          '/logs/group/member/ranks?type=$period&countryID=$countryId&categoryID=$categoryId&groupID=$groupId&isCam=false&date=$dateStr&page=1',
         );
         final respData = response.data;
         if (respData is Map && respData['s'] != false) {
@@ -98,7 +94,7 @@ class GroupRepository {
       if (data == null) {
         try {
           final response = await _apiClient.get(
-            '${ApiConstants.metadataCdnUrl}/logs/group/member/ranks?type=$period&countryID=$resolvedCountryId&categoryID=$categoryId&groupID=$groupId&isCam=false&date=$dateStr&page=1',
+            '${ApiConstants.metadataCdnUrl}/logs/group/member/ranks?type=$period&countryID=$countryId&categoryID=$categoryId&groupID=$groupId&isCam=false&date=$dateStr&page=1',
           );
           final respData = response.data;
           if (respData is Map && respData['s'] != false) {
@@ -136,22 +132,10 @@ class GroupRepository {
 
   Future<List<GroupMemberModel>> fetchWeeklyRanks(
     int groupId, {
-    int? countryId,
+    int countryId = ApiConstants.defaultCountryId,
     int categoryId = 0,
   }) =>
       fetchGroupRanks(groupId, period: 'week', countryId: countryId, categoryId: categoryId);
-
-  /// Resolves the account's saved country for member/rank queries so screens
-  /// that omit [countryId] (group detail, member sheet) still target the
-  /// user's own country instead of the hardcoded API default.
-  Future<int> _resolveCountryId() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final id = prefs.getInt('selected_country_id');
-      if (id != null && id > 0) return id;
-    } catch (_) {}
-    return ApiConstants.defaultCountryId;
-  }
 
   Future<bool> shakeMember({
     required int groupId,
