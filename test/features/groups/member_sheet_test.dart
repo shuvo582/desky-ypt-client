@@ -8,8 +8,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _Repo extends GroupRepository {
+  _Repo({GroupMemberModel? member})
+      : member = member ??
+            GroupMemberModel.fromJson(
+                {'ud': 10, 'n': 'Colega', 'sm': 3600000, 'sd': 5});
+
   int shakes = 0;
-  final member = GroupMemberModel.fromJson({'ud': 10, 'n': 'Colega', 'sm': 3600000, 'sd': 5});
+  final GroupMemberModel member;
 
   @override
   Future<List<GroupMemberModel>> fetchGroupRanks(int groupId,
@@ -23,20 +28,24 @@ class _Repo extends GroupRepository {
   }
 }
 
+Future<void> _pumpSheet(WidgetTester tester, _Repo repo) async {
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      groupRepositoryProvider.overrideWithValue(repo),
+      appTranslationProvider.overrideWith(
+        (ref) => AppTranslationNotifier(ref)..state = const AppTranslation(languageCode: 'en'),
+      ),
+    ],
+    child: MaterialApp(home: Scaffold(body: MemberSheet(groupId: 1, member: repo.member))),
+  ));
+  await tester.pump();
+  await tester.pump();
+}
+
 void main() {
   testWidgets('member card shows weekly rank and sends a nudge', (tester) async {
     final repo = _Repo();
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        groupRepositoryProvider.overrideWithValue(repo),
-        appTranslationProvider.overrideWith(
-          (ref) => AppTranslationNotifier(ref)..state = const AppTranslation(languageCode: 'en'),
-        ),
-      ],
-      child: MaterialApp(home: Scaffold(body: MemberSheet(groupId: 1, member: repo.member))),
-    ));
-    await tester.pump();
-    await tester.pump();
+    await _pumpSheet(tester, repo);
 
     expect(find.text('Colega'), findsOneWidget);
     expect(find.text('1:00:00'), findsWidgets);
@@ -49,5 +58,29 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('member-nudge')));
     await tester.pump();
     expect(repo.shakes, 1);
+  });
+
+  testWidgets('a studying member cannot be nudged', (tester) async {
+    final repo = _Repo(
+      member: GroupMemberModel.fromJson(
+          {'ud': 10, 'n': 'Colega', 'sm': 3600000, 'sd': 5, 'is': true}),
+    );
+    await _pumpSheet(tester, repo);
+
+    final button = tester.widget<FilledButton>(
+      find.byKey(const ValueKey('member-nudge')),
+    );
+    expect(button.onPressed, isNull);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('member-nudge')),
+        matching: find.text('Studying'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('member-nudge')));
+    await tester.pump();
+    expect(repo.shakes, 0);
   });
 }

@@ -96,11 +96,17 @@ Future<void> _pumpAndNudge(WidgetTester tester, _NudgeRepository repository) asy
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 400));
 
-  // The pt catalog renders the key 'shake' as "Chacoalhar".
-  final shakeButton = find.textContaining('Chacoalh');
-  await tester.ensureVisible(shakeButton.first);
+  // The nudge lives inside the member profile, not on the card.
+  final memberCard = find.byKey(const ValueKey('group-member-10'));
+  await tester.ensureVisible(memberCard);
   await tester.pump();
-  await tester.tap(shakeButton.first);
+  await tester.tap(memberCard);
+  await tester.pumpAndSettle();
+
+  final shakeButton = find.byKey(const ValueKey('member-nudge'));
+  await tester.ensureVisible(shakeButton);
+  await tester.pump();
+  await tester.tap(shakeButton);
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
 }
@@ -112,7 +118,7 @@ void main() {
 
     expect(repository.shakeCalls, equals(1));
     expect(find.textContaining('Não foi possível enviar a cutucada'), findsOneWidget);
-    expect(find.textContaining('Chacoalhada enviada'), findsNothing);
+    expect(find.textContaining('Cutucada enviada'), findsNothing);
   });
 
   testWidgets('an accepted nudge is reported as sent', (tester) async {
@@ -120,7 +126,7 @@ void main() {
     await _pumpAndNudge(tester, repository);
 
     expect(repository.shakeCalls, equals(1));
-    expect(find.textContaining('Chacoalhada enviada'), findsOneWidget);
+    expect(find.textContaining('Cutucada enviada'), findsOneWidget);
     expect(find.textContaining('Não foi possível enviar a cutucada'), findsNothing);
   });
 }

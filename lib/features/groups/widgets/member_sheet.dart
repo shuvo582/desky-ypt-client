@@ -185,14 +185,19 @@ class _MemberSheetState extends ConsumerState<MemberSheet> {
                     key: const ValueKey('member-nudge'),
                     style: FilledButton.styleFrom(
                       backgroundColor: const Color(0xFFFF6B1A),
+                      disabledBackgroundColor: palette.border,
+                      disabledForegroundColor: palette.textMuted,
                       padding: const EdgeInsets.symmetric(vertical: 12),
                     ),
-                    onPressed: _sending || _sent == true ? null : _nudge,
+                    onPressed:
+                        active || _sending || _sent == true ? null : _nudge,
                     icon: const Icon(Icons.notifications_active_outlined, size: 18),
                     label: Text(
-                      _sent == true
-                          ? t.tr('classic_nudge_sent', fallback: 'Nudge sent')
-                          : t.tr('shake', fallback: 'Nudge'),
+                      active
+                          ? t.tr('studying', fallback: 'Studying')
+                          : _sent == true
+                              ? t.tr('classic_nudge_sent', fallback: 'Nudge sent')
+                              : t.tr('shake', fallback: 'Nudge'),
                     ),
                   ),
                 ),

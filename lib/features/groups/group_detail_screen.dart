@@ -241,28 +241,6 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     } catch (_) {}
   }
 
-  Future<void> _shakeUser(GroupMemberModel member) async {
-    final t = ref.read(appTranslationProvider);
-    final repo = ref.read(groupRepositoryProvider);
-    final sent = await repo.shakeMember(
-      groupId: widget.group.id,
-      targetUserId: member.userId,
-      from: ref.read(authStateProvider).user?.name ?? '',
-    );
-
-    // The repository answers false instead of throwing, so the old code showed
-    // a success message on both branches and a failed nudge looked delivered.
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(sent
-            ? '${t.tr("shake_sent_to", fallback: "Chacoalhada enviada para")} ${member.name}! 🔔'
-            : t.tr('shake_failed', fallback: 'Could not send the nudge.')),
-        backgroundColor: sent ? context.appPrimary : AppColors.error,
-      ),
-    );
-  }
-
   Future<void> _sendMessage() async {
     final text = _chatInputController.text.trim();
     if (text.isEmpty) return;
@@ -879,20 +857,46 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     );
   }
 
-  Widget _buildMembersGridTab(AppTranslation t) {
-    final studyingMembers = _members.where((m) => m.isStudying && !m.isPaused).toList()
-      ..sort((a, b) {
-        final cmp = b.studyMs.compareTo(a.studyMs);
-        if (cmp != 0) return cmp;
-        return a.name.compareTo(b.name);
-      });
+  /// Today's total for ranking: the API's accumulated `studyMs` plus the time
+  /// already spent in the running session, so the order matches the live timer.
+  int _effectiveTodayMs(
+    GroupMemberModel member, {
+    required bool isMe,
+    required TimerState timer,
+  }) {
+    final isStudying = isMe ? timer.isRunning : member.isStudying;
+    final isPaused = isMe ? timer.isPaused : member.isPaused;
+    final startedAt = isMe ? timer.sessionStartAt : member.sessionStartedAt;
+    if (!isStudying || isPaused || startedAt == null) return member.studyMs;
+    final elapsed = DateTime.now().difference(startedAt).inMilliseconds;
+    return member.studyMs + (elapsed > 0 ? elapsed : 0);
+  }
 
-    final restingMembers = _members.where((m) => !m.isStudying || m.isPaused).toList()
-      ..sort((a, b) {
-        final cmp = b.studyMs.compareTo(a.studyMs);
-        if (cmp != 0) return cmp;
-        return a.name.compareTo(b.name);
-      });
+  Widget _buildMembersGridTab(AppTranslation t) {
+    final currentUserId = ref.read(authStateProvider).user?.id;
+    final timerState = ref.read(timerNotifierProvider);
+
+    bool isActive(GroupMemberModel m) {
+      final isMe = currentUserId != null && m.userId == currentUserId;
+      final isStudying = isMe ? timerState.isRunning : m.isStudying;
+      final isPaused = isMe ? timerState.isPaused : m.isPaused;
+      return isStudying && !isPaused;
+    }
+
+    int todayMs(GroupMemberModel m) => _effectiveTodayMs(
+          m,
+          isMe: currentUserId != null && m.userId == currentUserId,
+          timer: timerState,
+        );
+
+    int byTodayDesc(GroupMemberModel a, GroupMemberModel b) {
+      final cmp = todayMs(b).compareTo(todayMs(a));
+      if (cmp != 0) return cmp;
+      return a.name.compareTo(b.name);
+    }
+
+    final studyingMembers = _members.where(isActive).toList()..sort(byTodayDesc);
+    final allMembers = List<GroupMemberModel>.from(_members)..sort(byTodayDesc);
 
     if (_members.isEmpty) {
       return Center(
@@ -948,7 +952,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
             ),
           ),
         ],
-        if (restingMembers.isNotEmpty) ...[
+        if (allMembers.isNotEmpty) ...[
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(24, 28, 24, 12),
@@ -964,7 +968,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    '${t.tr("resting_inactive", fallback: "Descansando / Inativos")} (${restingMembers.length})',
+                    '${t.tr("all", fallback: "All")} (${allMembers.length})',
                     style: TextStyle(
                       color: context.appTextSecondary,
                       fontSize: 16,
@@ -985,8 +989,8 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
                 mainAxisSpacing: 16,
               ),
               delegate: SliverChildBuilderDelegate(
-                (context, index) => _buildMemberCard(restingMembers[index], t),
-                childCount: restingMembers.length,
+                (context, index) => _buildMemberCard(allMembers[index], t),
+                childCount: allMembers.length,
               ),
             ),
           ),
@@ -1108,28 +1112,6 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
                 color: isPaused ? AppColors.warning : context.appTextMuted,
               ),
             ),
-          if (!isActivelyStudying) ...[
-            const SizedBox(height: 8),
-            InkWell(
-              onTap: () => _shakeUser(member),
-              borderRadius: BorderRadius.circular(6),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: context.appPrimary.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  '🔔 ${t.tr("shake", fallback: "Shake")}',
-                  style: TextStyle(
-                    color: context.appPrimary,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-          ],
         ],
       ),
     ),

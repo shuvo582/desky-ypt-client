@@ -226,3 +226,22 @@
   LD_LIBRARY_PATH. Stop the installed instance first (single-instance lock).
 - Fixed AGENTS.md heading typo (`#AGWNTS.MD` -> `#AGENTS.MD`).
 
+### Taskbar icon + group study UX (2026-12-14)
+- Taskbar showed the XFCE generic fallback: the window had no `_NET_WM_ICON`
+  and the .desktop had no matching StartupWMClass. `linux/runner/
+  my_application.cc` now sets the window/default icon from
+  `<exe_dir>/data/flutter_assets/assets/icons/icon.png` (works for installed
+  and /tmp demo layouts). `.deb` entries (linux-compat, release) gain
+  `StartupWMClass=com.desky.desky`; archpkg corrected from `desky`.
+- `group_detail_screen.dart`: Studying Now sorted by effective today's total
+  (`studyMs` + running-session elapsed); bottom section renamed "All" and now
+  lists every member (studying members also stay in the live top section).
+  10 s member poll re-sorts; per-second live timers unchanged.
+- Per-card 🔔/Shake removed; nudging is only in the member profile
+  (`member_sheet.dart`) and is disabled/greyed while the member is actively
+  studying (label "Studying"). Paused members remain nudge-able.
+- Tests: group_nudge_test opens the profile then nudges; member_sheet_test adds
+  an active-member disabled case. Version bumped 1.3.0+25 -> 1.3.0+26.
+- Next: CI -> temp /tmp demo -> verify `_NET_WM_ICON` in XFCE tasklist and the
+  All/ranked group tab.
+
