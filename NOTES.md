@@ -211,3 +211,18 @@
   glossy blue "Play" icon the user supplied (512x512). Old lilac Desky logo is
   gone from the app bundle (root `logo.png` is unused/untracked-in-repo).
 
+### App icon from supplied logo.png (2026-12-14)
+- User confirmed root `logo.png` (1024x1024, RGBA, tracked) is the intended
+  logo. Regenerated `assets/icons/icon.png` + `splash_logo.png` with:
+  `convert logo.png -trim +repage -resize 488x488 -background none
+  -gravity center -extent 512x512 PNG32:<out>`.
+- Result: 512x512 RGBA, artwork bbox 442x488+35+12 (even 12px margins) instead
+  of the raw logo's uneven transparent padding. Login/signup, app bundle and
+  the .deb pixmap (`usr/share/pixmaps/desky.png`) all use this file.
+- Windows `.ico` / macOS AppIcon set NOT regenerated (no local Flutter;
+  `flutter_launcher_icons` needs CI). Linux demo only, per user request.
+- Demo install must NOT overwrite installed 1.3.0+24: extract the CI .deb to
+  /tmp (`dpkg-deb -x`) and run its binary with bundled `lib` on
+  LD_LIBRARY_PATH. Stop the installed instance first (single-instance lock).
+- Fixed AGENTS.md heading typo (`#AGWNTS.MD` -> `#AGENTS.MD`).
+
